@@ -72,15 +72,15 @@ class EventSourcedInvoice(EventSourcedAggregate):
 
     def add_transport(self, transport_uid: str) -> None:
         # FIXME: We should not allow to add a transport on a finalized invoice
-        self._record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
+        self.record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
 
     def remove_transport(self, transport_uid: str) -> None:
         if transport_uid in self.transport_uids:
-            self._record(TransportRemoved(invoice_uid=self.uid, transport_uid=transport_uid))
+            self.record(TransportRemoved(invoice_uid=self.uid, transport_uid=transport_uid))
 
     def finalize(self) -> None:
         if self.status == "draft":
-            self._record(InvoiceFinalized(invoice_uid=self.uid))
+            self.record(InvoiceFinalized(invoice_uid=self.uid))
 
     # --- apply (projection logic) ---
 

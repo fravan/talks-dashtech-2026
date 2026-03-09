@@ -32,7 +32,7 @@
         em { color: #999; }
     </style>
 </head>
-<body>
+<body data-init="@get('/updates')">
     <h1>Event Sourcing Demo</h1>
     <p class="subtitle">Invoice management — state-based vs event-sourced, side by side.</p>
 
@@ -60,15 +60,15 @@
         </button>
     </div>
 
-    <div class="columns">
-        <div class="column">
-            <h2>State-based <span class="tag">ORM</span></h2>
-            {{ state_invoice_html|safe }}
-        </div>
-        <div class="column">
-            <h2>Event-sourced <span class="tag">Events</span></h2>
-            {{ event_invoice_html|safe }}
-        </div>
+    <div id="columns" class="columns">
+        <!-- <div class="column"> -->
+        <!--     <h2>State-based <span class="tag">ORM</span></h2> -->
+        <!--     {{ state_invoice_html|safe }} -->
+        <!-- </div> -->
+        <!-- <div class="column"> -->
+        <!--     <h2>Event-sourced <span class="tag">Events</span></h2> -->
+        <!--     {{ event_invoice_html|safe }} -->
+        <!-- </div> -->
     </div>
 </body>
 </html>

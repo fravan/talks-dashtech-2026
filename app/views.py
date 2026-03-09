@@ -1,10 +1,12 @@
 import json
+import queue
 
 from datastar_py import ServerSentEventGenerator as SSE
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from app.bus import bus
 from app.domain.repositories import EventSourcedInvoiceRepository, StateBasedInvoiceRepository
 
 state_repo = StateBasedInvoiceRepository()
@@ -15,7 +17,22 @@ _state_uid: str | None = None
 _event_uid: str | None = None
 
 
-def _render_state_invoice(state_uid: str | None):
+def _render_invoices(uid: str | None) -> str:
+    return f"""
+    <div id="columns" class="columns">
+        <div class="column">
+            <h2>State-based <span class="tag">ORM</span></h2>
+            {_render_state_invoice(uid)}
+        </div>
+        <div class="column">
+            <h2>Event-sourced <span class="tag">Events</span></h2>
+            {_render_event_invoice(uid)}
+        </div>
+    </div>
+        """
+
+
+def _render_state_invoice(state_uid: str | None) -> str:
     if state_uid is None:
         return '<div id="state-invoice"><em>No invoice yet.</em></div>'
     invoice = state_repo.get(state_uid)
@@ -33,7 +50,7 @@ def _render_state_invoice(state_uid: str | None):
     """
 
 
-def _render_event_invoice(event_uid: str | None):
+def _render_event_invoice(event_uid: str | None) -> str:
     if event_uid is None:
         return '<div id="event-invoice"><em>No invoice yet.</em></div>'
     invoice = event_repo.get(event_uid)
@@ -60,14 +77,23 @@ def _render_event_invoice(event_uid: str | None):
 
 
 def index(request):
-    return render(
-        request,
-        "index.html",
-        {
-            "state_invoice_html": _render_state_invoice(_state_uid),
-            "event_invoice_html": _render_event_invoice(_event_uid),
-        },
-    )
+    return render(request, "index.html")
+
+
+def updates(request):
+    def stream():
+        q = bus.subscribe()
+        try:
+            while True:
+                try:
+                    q.get(timeout=15)
+                    yield SSE.patch_elements(_render_invoices(_state_uid))
+                except queue.Empty:
+                    yield ": keepalive\n\n"
+        finally:
+            bus.unsubscribe(q)
+
+    return StreamingHttpResponse(stream(), content_type="text/event-stream")
 
 
 @require_POST
@@ -75,8 +101,6 @@ def create_invoice(request):
     global _state_uid, _event_uid
     payload = json.loads(request.body)
     document_number = payload.get("document_number", "INV-001")
-    print(payload)
-    print(document_number)
 
     state_invoice = state_repo.create(document_number)
     event_invoice = event_repo.create(document_number)
@@ -84,11 +108,8 @@ def create_invoice(request):
     _state_uid = state_invoice.uid
     _event_uid = event_invoice.uid
 
-    def stream():
-        yield SSE.patch_elements(_render_state_invoice(_state_uid))
-        yield SSE.patch_elements(_render_event_invoice(_event_uid))
-
-    return StreamingHttpResponse(stream(), content_type="text/event-stream")
+    bus.publish()
+    return HttpResponse(status=204)
 
 
 @require_POST
@@ -105,11 +126,8 @@ def add_transport(request):
     event_invoice.add_transport(transport_uid)
     event_repo.save(event_invoice)
 
-    def stream():
-        yield SSE.patch_elements(_render_state_invoice(_state_uid))
-        yield SSE.patch_elements(_render_event_invoice(_event_uid))
-
-    return StreamingHttpResponse(stream(), content_type="text/event-stream")
+    bus.publish()
+    return HttpResponse(status=204)
 
 
 @require_POST
@@ -125,8 +143,5 @@ def finalize_invoice(request):
     event_invoice.finalize()
     event_repo.save(event_invoice)
 
-    def stream():
-        yield SSE.patch_elements(_render_state_invoice(_state_uid))
-        yield SSE.patch_elements(_render_event_invoice(_event_uid))
-
-    return StreamingHttpResponse(stream(), content_type="text/event-stream")
+    bus.publish()
+    return HttpResponse(status=204)
