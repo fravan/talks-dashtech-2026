@@ -1,3 +1,5 @@
+import json
+
 from datastar_py import ServerSentEventGenerator as SSE
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
@@ -71,8 +73,10 @@ def index(request):
 @require_POST
 def create_invoice(request):
     global _state_uid, _event_uid
-    print(request.POST)
-    document_number = request.POST.get("document_number", "INV-001")
+    payload = json.loads(request.body)
+    document_number = payload.get("document_number", "INV-001")
+    print(payload)
+    print(document_number)
 
     state_invoice = state_repo.create(document_number)
     event_invoice = event_repo.create(document_number)
@@ -89,7 +93,7 @@ def create_invoice(request):
 
 @require_POST
 def add_transport(request):
-    transport_uid = request.POST.get("transport_uid", "").strip()
+    transport_uid = json.loads(request.body).get("transport_uid", "").strip()
     if not transport_uid or _state_uid is None or _event_uid is None:
         return HttpResponse(status=400)
 

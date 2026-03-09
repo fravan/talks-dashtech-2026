@@ -41,7 +41,7 @@
     >
         <div>
             <label>Document number</label>
-            <input type="text" id="document_number" data-bind:document_number>
+            <input type="text" data-bind:document_number>
         </div>
         <button class="primary" data-on:click="@post('/invoices/create')">
             Create invoice
@@ -49,7 +49,7 @@
 
         <div>
             <label>Transport UID</label>
-            <input type="text" id="transport_uid" data-bind:transport_uid>
+            <input type="text" data-bind:transport_uid>
         </div>
         <button data-on:click="@post('/invoices/add-transport')">
             Add transport
