@@ -2,7 +2,7 @@
 <html>
 <head>
     <title>Event Sourcing Demo</title>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1/bundles/datastar.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.8/bundles/datastar.js"></script>
     <style>
         body { font-family: monospace; padding: 2rem; max-width: 1200px; margin: 0 auto; }
         h1 { margin-bottom: 0.5rem; }
@@ -36,24 +36,26 @@
     <h1>Event Sourcing Demo</h1>
     <p class="subtitle">Invoice management — state-based vs event-sourced, side by side.</p>
 
-    <div class="actions">
+    <div class="actions"
+         data-signals="{ document_number: 'INV-001', transport_uid: 'T-001' }"
+    >
         <div>
             <label>Document number</label>
-            <input type="text" id="document_number" value="INV-001">
+            <input type="text" id="document_number" data-bind:document_number>
         </div>
-        <button class="primary" data-on:click="@post('/invoices/create', {contentType: 'form', values: {document_number: $document_number}})">
+        <button class="primary" data-on:click="@post('/invoices/create')">
             Create invoice
         </button>
 
         <div>
             <label>Transport UID</label>
-            <input type="text" id="transport_uid" placeholder="e.g. T-001">
+            <input type="text" id="transport_uid" data-bind:transport_uid>
         </div>
-        <button data-on:click="@post('/invoices/add-transport', {contentType: 'form', values: {transport_uid: $transport_uid}})">
+        <button data-on:click="@post('/invoices/add-transport')">
             Add transport
         </button>
 
-        <button data-on:click="@post('/invoices/finalize', {})">
+        <button data-on:click="@post('/invoices/finalize')">
             Finalize invoice
         </button>
     </div>

@@ -93,7 +93,7 @@ class EventSourcedInvoiceRepository:
     def get(self, uid: str) -> EventSourcedInvoice:
         orm_events = InvoiceEventORM.objects.filter(invoice_uid=uid)
         events = [_deserialize(e.event_type, e.event_data) for e in orm_events]
-        entity = EventSourcedInvoice.reconstitute(uid=uid, events=events)
+        entity = EventSourcedInvoice.reconstitute(events, uid=uid, document_number="")
         entity.set_known_saved_values_to_current()
         return entity
 

@@ -1,5 +1,6 @@
+from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, Literal, Self, cast, overload
+from typing import Any, Self
 
 from pydantic import (
     BaseModel,
@@ -32,52 +33,6 @@ class DashdocBaseModel(BaseModel):
                 # Retry validation with the single element
                 return handler(v[0])
             raise  # if it still fails, raise the original error
-
-    @overload
-    def model_dump(
-        self, *args, mode: Literal["json"], **kwargs
-    ) -> Serialized[Self]: ...
-
-    @overload
-    def model_dump(
-        self, *args, mode: Literal["python"], **kwargs
-    ) -> dict[str, Any]: ...
-
-    @overload
-    def model_dump(self, *args, **kwargs) -> dict[str, Any]: ...
-
-    def model_dump(
-        self, *args, mode: Literal["json", "python"] | str = "python", **kwargs
-    ) -> dict[str, Any]:
-        """
-        Remove undefined values for `mode="json"`
-        """
-        data = super().model_dump(*args, mode=mode, **kwargs)
-        if mode == "json":
-            # Remove serialized undefined values
-
-            data = remove_undefined_values_and_special_keys(data)
-        return cast(dict[str, Any], data)
-
-    @classmethod
-    def from_request(cls, request: Request) -> Self:
-        """Validate the request data using the model
-        and instantiate this class using the request data.
-
-        If the request data is invalid, a proper DRF validation error will be raised.
-        """
-        with responds_for_pydantic_error():
-            return cls.model_validate(request.data)
-
-    @classmethod
-    def from_request_query_params(cls, request: Request) -> Self:
-        """Validate the request data using the model
-        and instantiate this class using the request data.
-
-        If the request data is invalid, a proper DRF validation error will be raised.
-        """
-        with responds_for_pydantic_error():
-            return cls.model_validate(request.query_params)
 
     def set_known_saved_values_to_current(self) -> None:
         """
@@ -121,3 +76,33 @@ class DashdocFrozenBaseModel(DashdocBaseModel):
     """
 
     model_config = ConfigDict(validate_assignment=True, frozen=True)
+
+
+class EventSourcedAggregate(DashdocBaseModel, ABC):
+    """
+    Base class for event-sourced aggregates.
+
+    Subclasses must implement `_apply(event)` for state mutation.
+    Commands should call `_record(event)` instead of `_apply` directly.
+    """
+
+    _version: int = PrivateAttr(default=0)
+    _pending_events: list[Any] = PrivateAttr(default_factory=list)
+
+    @abstractmethod
+    def _apply(self, event: Any) -> None: ...
+
+    def record(self, event: Any) -> None:
+        """Apply an event, track it as pending, and increment the version."""
+        self._apply(event)
+        self._pending_events.append(event)
+        self._version += 1
+
+    @classmethod
+    def reconstitute(cls, events: list[Any], **kwargs: Any) -> Self:
+        """Rebuild aggregate state by replaying a list of stored events."""
+        instance = cls(**kwargs)
+        for event in events:
+            instance._apply(event)
+            instance._version += 1
+        return instance

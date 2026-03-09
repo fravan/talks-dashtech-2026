@@ -5,10 +5,14 @@ python = "3.13"
 description = "Install Python dependencies"
 run = "pip install -r requirements.txt"
 
+[tasks.makemigrations]
+description = "Create pending migrations based on model changes"
+run = "python manage.py makemigrations"
+
 [tasks.migrate]
 description = "Run database migrations"
 run = "python manage.py migrate"
 
 [tasks.run]
 description = "Start the Django development server"
-run = "python manage.py runserver"
+run = "python manage.py runserver 8042"
