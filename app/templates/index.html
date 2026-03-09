@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Event sourcing</title>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1/bundles/datastar.js"></script>
+</head>
+<body>
+    <h1>Counter</h1>
+    <p id="count">Current count: {{ count }}</p>
+    <button data-on:click="@post('/increment')">increment</button>
+</body>
+</html>
