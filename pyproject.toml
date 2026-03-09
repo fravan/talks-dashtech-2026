@@ -1,0 +1,47 @@
+[project]
+name = "event-sourcing-demo"
+version = "1.0.0"
+requires-python = ">=3.13,<3.14"
+
+[tool.ruff]
+line-length = 99
+include = ["*.py"]
+target-version = "py313"
+unsafe-fixes = true
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "UP",  # pyupgrade
+    "I",   # isort
+    "G",   # flake8-logging-format
+    "B",   # flake8-bugbear
+    "F",   # Pyflakes
+    "T10", # debugger
+]
+ignore = [
+    "E501", # line too long — formatter handles what it can
+    "B018",
+    "B023",
+]
+unfixable = [
+    "F841", # do not remove unused variables
+]
+
+[tool.ty.environment]
+python-version = "3.13"
+python-platform = "linux"
+
+[tool.ty.src]
+include = ["app"]
+exclude = [
+    "**/__pycache__",
+    "**/migrations",
+    "**/.git",
+]
+
+[tool.ty.rules]
+unresolved-import = "ignore"
