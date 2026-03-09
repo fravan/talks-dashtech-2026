@@ -45,16 +45,16 @@ class StateBasedInvoice(DashdocBaseModel):
     status: InvoiceStatus = "draft"
     transport_uids: set[str] = Field(default_factory=set)
 
+    def finalize(self) -> None:
+        if self.status == "draft":
+            self.status = "finalized"
+
     def add_transport(self, transport_uid: str) -> None:
         # FIXME: We should not allow to add a transport on a finalized invoice
         self.transport_uids.add(transport_uid)
 
     def remove_transport(self, transport_uid: str) -> None:
         self.transport_uids.discard(transport_uid)
-
-    def finalize(self) -> None:
-        if self.status == "draft":
-            self.status = "finalized"
 
 
 # ---------------------------------------------------------------------------
@@ -87,8 +87,8 @@ class EventSourcedInvoice(DashdocBaseModel):
     def finalize(self) -> None:
         if self.status == "draft":
             event = InvoiceFinalized(invoice_uid=self.uid)
-        self._apply(event)
-        self._pending_events.append(event)
+            self._apply(event)
+            self._pending_events.append(event)
 
     # --- apply (projection logic) ---
 

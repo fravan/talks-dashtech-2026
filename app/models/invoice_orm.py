@@ -4,6 +4,8 @@ from django.db import models
 class InvoiceORM(models.Model):
     """State-based invoice: stores current state directly."""
 
+    objects: models.Manager["InvoiceORM"]
+
     uid = models.TextField(primary_key=True)
     document_number = models.TextField()
     status = models.TextField(default="draft")  # draft | finalized
@@ -14,6 +16,8 @@ class InvoiceORM(models.Model):
 
 class TransportInInvoiceORM(models.Model):
     """Explicit join table linking transports to a state-based invoice."""
+
+    objects: models.Manager["TransportInInvoiceORM"]
 
     invoice_uid = models.TextField(db_index=True)
     transport_uid = models.TextField(db_index=True)
@@ -27,6 +31,8 @@ class TransportInInvoiceORM(models.Model):
 
 class InvoiceEventORM(models.Model):
     """Event-sourced invoice: stores the sequence of events."""
+
+    objects: models.Manager["InvoiceEventORM"]
 
     invoice_uid = models.TextField(db_index=True)
     version = models.IntegerField()

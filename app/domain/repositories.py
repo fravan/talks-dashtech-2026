@@ -13,6 +13,7 @@ from .invoice import (
     InvoiceFinalized,
     StateBasedInvoice,
     TransportAdded,
+    TransportRemoved,
 )
 
 # ---------------------------------------------------------------------------
@@ -32,7 +33,7 @@ class StateBasedInvoiceRepository:
             uid=orm.uid,
             document_number=orm.document_number,
             status=orm.status,
-            transport_uids=transport_uids,
+            transport_uids=set(transport_uids),
         )
         entity.set_known_saved_values_to_current()
         return entity
@@ -45,16 +46,18 @@ class StateBasedInvoiceRepository:
                 "status": invoice.status,
             },
         )
-        existing = set(
-            TransportInInvoiceORM.objects.filter(invoice_uid=invoice.uid).values_list(
-                "transport_uid", flat=True
+        previous = invoice.last_known_saved_values
+        previous_uids = previous.transport_uids if previous is not None else set()
+        added = invoice.transport_uids - previous_uids
+        removed = previous_uids - invoice.transport_uids
+        for transport_uid in added:
+            TransportInInvoiceORM.objects.create(
+                invoice_uid=invoice.uid, transport_uid=transport_uid
             )
-        )
-        for transport_uid in invoice.transport_uids:
-            if transport_uid not in existing:
-                TransportInInvoiceORM.objects.create(
-                    invoice_uid=invoice.uid, transport_uid=transport_uid
-                )
+        if removed:
+            TransportInInvoiceORM.objects.filter(
+                invoice_uid=invoice.uid, transport_uid__in=removed
+            ).delete()
 
     def create(self, document_number: str) -> StateBasedInvoice:
         invoice = StateBasedInvoice(
@@ -72,6 +75,7 @@ class StateBasedInvoiceRepository:
 _EVENT_TYPE_MAP = {
     "InvoiceCreated": InvoiceCreated,
     "TransportAdded": TransportAdded,
+    "TransportRemoved": TransportRemoved,
     "InvoiceFinalized": InvoiceFinalized,
 }
 
