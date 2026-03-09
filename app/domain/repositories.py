@@ -2,8 +2,6 @@
 Repository implementations for both aggregate types.
 """
 
-import uuid
-
 from app.models.invoice_orm import InvoiceEventORM, InvoiceORM, TransportInInvoiceORM
 
 from .invoice import (
@@ -59,14 +57,6 @@ class StateBasedInvoiceRepository:
                 invoice_uid=invoice.uid, transport_uid__in=removed
             ).delete()
 
-    def create(self, document_number: str) -> StateBasedInvoice:
-        invoice = StateBasedInvoice(
-            uid=str(uuid.uuid4()),
-            document_number=document_number,
-        )
-        self.save(invoice)
-        return invoice
-
 
 # ---------------------------------------------------------------------------
 # Event-sourced repository
@@ -109,19 +99,6 @@ class EventSourcedInvoiceRepository:
             )
             version += 1
         invoice._pending_events.clear()
-
-    def create(self, document_number: str) -> EventSourcedInvoice:
-        uid = str(uuid.uuid4())
-        creation_event = InvoiceCreated(invoice_uid=uid, document_number=document_number)
-        invoice = EventSourcedInvoice.reconstitute(uid=uid, events=[creation_event])
-        # The creation event was already applied; store it directly
-        InvoiceEventORM.objects.create(
-            invoice_uid=uid,
-            version=0,
-            event_type="InvoiceCreated",
-            event_data=creation_event.__dict__,
-        )
-        return invoice
 
     def get_events(self, uid: str) -> list[InvoiceEventORM]:
         return list(InvoiceEventORM.objects.filter(invoice_uid=uid))

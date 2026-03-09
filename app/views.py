@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from app.bus import bus
 from app.domain.repositories import EventSourcedInvoiceRepository, StateBasedInvoiceRepository
+from app.domain.usecases import CreateInvoiceUseCase
 
 state_repo = StateBasedInvoiceRepository()
 event_repo = EventSourcedInvoiceRepository()
@@ -102,12 +103,7 @@ def create_invoice(request):
     payload = json.loads(request.body)
     document_number = payload.get("document_number", "INV-001")
 
-    state_invoice = state_repo.create(document_number)
-    event_invoice = event_repo.create(document_number)
-
-    _state_uid = state_invoice.uid
-    _event_uid = event_invoice.uid
-
+    uid = CreateInvoiceUseCase().execute(document_number)
     bus.publish()
     return HttpResponse(status=204)
 

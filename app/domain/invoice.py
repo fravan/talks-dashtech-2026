@@ -45,6 +45,15 @@ class StateBasedInvoice(DashdocBaseModel):
     status: InvoiceStatus = "draft"
     transport_uids: set[str] = Field(default_factory=set)
 
+    @staticmethod
+    def create(uid: str, document_number: str) -> "StateBasedInvoice":
+        return StateBasedInvoice(
+            uid=uid,
+            document_number=document_number,
+            status="draft",
+            transport_uids=set(),
+        )
+
     def finalize(self) -> None:
         if self.status == "draft":
             self.status = "finalized"
@@ -63,10 +72,16 @@ class StateBasedInvoice(DashdocBaseModel):
 
 
 class EventSourcedInvoice(EventSourcedAggregate):
-    uid: str
-    document_number: str
+    uid: str = ""
+    document_number: str = ""
     status: InvoiceStatus = "draft"
     transport_uids: set[str] = Field(default_factory=set)
+
+    @staticmethod
+    def create(uid: str, document_number: str) -> "EventSourcedInvoice":
+        invoice = EventSourcedInvoice()
+        invoice.record(InvoiceCreated(invoice_uid=uid, document_number=document_number))
+        return invoice
 
     # --- commands ---
 
@@ -87,6 +102,7 @@ class EventSourcedInvoice(EventSourcedAggregate):
     def _apply(self, event: InvoiceEvent) -> None:
         match event:
             case InvoiceCreated():
+                self.uid = event.invoice_uid
                 self.document_number = event.document_number
             case TransportAdded():
                 self.transport_uids.add(event.transport_uid)
