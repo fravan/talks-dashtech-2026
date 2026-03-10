@@ -17,6 +17,14 @@ run = "python manage.py migrate"
 description = "Clear all data from the database"
 run = "python manage.py flush --no-input"
 
+[tasks.seed]
+description = "Seed the database with sample transports and invoices"
+run = "python manage.py seed"
+
+[tasks."flush-seed"]
+description = "Reset and re-seed the database"
+run = ["mise run flush", "mise run seed"]
+
 [tasks.run]
 description = "Start the Django development server"
 run = "python manage.py runserver 8042"
