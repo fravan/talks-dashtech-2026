@@ -16,7 +16,7 @@ class RemoveTransportFromInvoiceUseCase[T: Invoice]:
         self.transport_repo = transport_repo
 
     def execute(
-        self, invoice_uid: str, transport_uid: str
+        self, invoice_uid: str, transport_uid: str, reason: str = "user action"
     ) -> Result[None, RemoveTransportFromInvoiceErrors]:
         invoice_result = self.invoice_repo.get(invoice_uid)
         match invoice_result:
@@ -32,7 +32,7 @@ class RemoveTransportFromInvoiceUseCase[T: Invoice]:
             case Ok(transport):
                 pass
 
-        invoice.remove_transport(transport.uid)
+        invoice.remove_transport(transport.uid, reason)
         transport.set_invoice_number(None)
 
         match self.invoice_repo.save(invoice):

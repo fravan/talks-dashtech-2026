@@ -13,6 +13,8 @@ InvoiceStatus = Literal["draft", "finalized"]
 
 
 class Invoice:
+    uid: str
+
     @abstractmethod
     def get_invoice_number(self) -> str: ...
 
@@ -23,7 +25,7 @@ class Invoice:
     def add_transport(self, transport_uid: str) -> None: ...
 
     @abstractmethod
-    def remove_transport(self, transport_uid: str) -> None: ...
+    def remove_transport(self, transport_uid: str, reason: str) -> bool: ...
 
 
 # ---------------------------------------------------------------------------
@@ -42,6 +44,7 @@ class TransportAdded(DashdocFrozenBaseModel):
 
 class TransportRemoved(DashdocFrozenBaseModel):
     transport_uid: str
+    reason: str = "user action"
 
 
 class InvoiceFinalized(DashdocFrozenBaseModel):
@@ -81,8 +84,11 @@ class StateBasedInvoice(DashdocBaseModel, Invoice):
     def add_transport(self, transport_uid: str) -> None:
         self.transport_uids.add(transport_uid)
 
-    def remove_transport(self, transport_uid: str) -> None:
+    def remove_transport(self, transport_uid: str, reason: str) -> bool:
+        if self.status == "finalized":
+            return False
         self.transport_uids.discard(transport_uid)
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -108,9 +114,12 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
         if transport_uid not in self.transport_uids:
             self.record(TransportAdded(transport_uid=transport_uid))
 
-    def remove_transport(self, transport_uid: str) -> None:
+    def remove_transport(self, transport_uid: str, reason: str) -> bool:
+        if self.status == "finalized":
+            return False
         if transport_uid in self.transport_uids:
-            self.record(TransportRemoved(transport_uid=transport_uid))
+            self.record(TransportRemoved(transport_uid=transport_uid, reason=reason))
+        return True
 
     def get_invoice_number(self) -> str:
         return self.document_number

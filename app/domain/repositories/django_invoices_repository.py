@@ -54,6 +54,16 @@ class StateBasedInvoiceRepository(InvoiceRepository[StateBasedInvoice]):
         entity.set_known_saved_values_to_current()
         return Ok(entity)
 
+    def get_by_transport_uid(
+        self, transport_uid: str
+    ) -> Result[StateBasedInvoice, InvoiceNotFoundError]:
+        transport_in_invoice = TransportInInvoiceORM.objects.filter(
+            transport_uid=transport_uid
+        ).first()
+        if transport_in_invoice is None:
+            return Err(InvoiceNotFoundError())
+        return self.get(transport_in_invoice.invoice_uid)
+
     def save(self, invoice: StateBasedInvoice) -> Result[None, SaveError]:
         try:
             InvoiceORM.objects.update_or_create(
@@ -114,6 +124,16 @@ class EventSourcedInvoiceRepository(InvoiceRepository[EventSourcedInvoice]):
         entity = EventSourcedInvoice.reconstitute(events)
         entity.set_known_saved_values_to_current()
         return Ok(entity)
+
+    def get_by_transport_uid(
+        self, transport_uid: str
+    ) -> Result[EventSourcedInvoice, InvoiceNotFoundError]:
+        projection = ProjectedInvoiceORM.objects.filter(
+            transport_uids__contains=[transport_uid]
+        ).first()
+        if projection is None:
+            return Err(InvoiceNotFoundError())
+        return self.get(projection.uid)
 
     def save(self, invoice: EventSourcedInvoice) -> Result[None, SaveError]:
         try:

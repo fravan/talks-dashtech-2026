@@ -6,9 +6,11 @@ class InvoiceORM(models.Model):
 
     objects: models.Manager["InvoiceORM"]  # ty:ignore[invalid-type-arguments]
 
-    uid = models.TextField(primary_key=True)
-    document_number = models.TextField(unique=True)
-    status = models.TextField(default="draft")  # draft | finalized
+    uid: str = models.TextField(primary_key=True)  # ty:ignore[invalid-assignment]
+    document_number: str = models.TextField(unique=True)  # ty:ignore[invalid-assignment]
+    status: str = models.TextField(
+        default="draft"
+    )  # draft | finalized  # ty:ignore[invalid-assignment]
 
     class Meta:
         db_table = "invoices"

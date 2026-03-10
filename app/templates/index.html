@@ -52,7 +52,12 @@
     <div style="margin-bottom: 1.5rem;">
         <ul id="transport-list">
             {% for t in transports %}
-            <li>{{ t.uid }}</li>
+            <li>
+              <span>{{ t.uid }}</span>
+              {% if t.invoice_number %}
+                <span> <em>{{ t.invoice_number }}</em></span>
+              {% endif %}
+            </li>
             {% empty %}
             <li><em>no transports yet.</em></li>
             {% endfor %}
