@@ -17,14 +17,29 @@ from app.domain.repositories.django_invoices_repository import (
     StateBasedInvoiceRepository,
 )
 from app.domain.repositories.django_transports_repository import DjangoTransportRepository
+from app.domain.repositories.queries import DjangoORMQueries
 from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUseCase
 from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
 
 
 class InvoiceController(ActionView):
+    queries = DjangoORMQueries()
+
     def get(self, request, uid: str):
+        [invoice, transports] = self.queries.get_invoice_state(uid)
+        events = self.queries.get_invoice_events(uid)
+        projection = self.queries.get_invoice_projection(uid)
         return render(
-            request, "invoice.html", {"uid": uid, "columns_html": _render_both_invoices(uid)}
+            request,
+            "invoice.html",
+            {
+                "uid": uid,
+                "invoice": invoice,
+                "transports": transports,
+                "events": events,
+                "projection": projection,
+                "max_version": projection.version,
+            },
         )
 
     @action(method="get", route="updates")
@@ -35,7 +50,8 @@ class InvoiceController(ActionView):
                 while True:
                     try:
                         q.get(timeout=15)
-                        yield SSE.patch_elements(_render_both_invoices(uid))
+                        yield SSE.patch_elements(_render_both_invoices(self.queries, uid))
+                        yield SSE.patch_elements(_render_projection(self.queries, uid))
                     except queue.Empty:
                         yield ": keepalive\n\n"
             finally:
@@ -69,6 +85,15 @@ class InvoiceController(ActionView):
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
 
+    @action(method="get", route="replay")
+    def get_replay(self, request, uid: str):
+        version = int(request.GET.get("replay_version", 0))
+        [invoice, max_version] = self.queries.get_projection_at_version(uid, version)
+        html = render_to_string(
+            "partials/replay.html", {"invoice": invoice, "max_version": max_version}
+        )
+        return sse_response(SSE.patch_elements(html))
+
     @action(method="post", route="finalize")
     def post_finalize_invoice(self, _request, uid: str):
         match FinalizeInvoiceUseCase(StateBasedInvoiceRepository()).execute(uid):
@@ -85,9 +110,9 @@ class InvoiceController(ActionView):
         return HttpResponse(status=204)
 
 
-def _render_both_invoices(uid: str) -> str:
-    [invoice, transports] = StateBasedInvoiceRepository().query_db(uid)
-    events = EventSourcedInvoiceRepository().query_db(uid)
+def _render_both_invoices(queries: DjangoORMQueries, uid: str) -> str:
+    [invoice, transports] = queries.get_invoice_state(uid)
+    events = queries.get_invoice_events(uid)
 
     return render_to_string(
         "partials/both_invoices_side_by_side.html",
@@ -95,5 +120,15 @@ def _render_both_invoices(uid: str) -> str:
             "invoice": invoice,
             "transports": transports,
             "events": events,
+        },
+    )
+
+
+def _render_projection(queries: DjangoORMQueries, uid: str) -> str:
+    projection = queries.get_invoice_projection(uid)
+    return render_to_string(
+        "partials/projected_invoice.html",
+        {
+            "projection": projection,
         },
     )

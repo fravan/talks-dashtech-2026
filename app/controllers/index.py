@@ -7,21 +7,15 @@ from django.template.loader import render_to_string
 
 from app.bus import bus
 from app.controllers.base import ActionView, action
-from app.domain.repositories.django_invoices_repository import (
-    EventSourcedInvoiceRepository,
-    StateBasedInvoiceRepository,
-)
-from app.domain.repositories.django_transports_repository import DjangoTransportRepository
-
-state_repo = StateBasedInvoiceRepository()
-event_repo = EventSourcedInvoiceRepository()
-transport_repo = DjangoTransportRepository()
+from app.domain.repositories.queries import DjangoORMQueries
 
 
 class IndexController(ActionView):
+    queries = DjangoORMQueries()
+
     def get(self, request):
-        invoices = state_repo.query_all_db()
-        transports = transport_repo.query_all_db()
+        invoices = self.queries.query_all_invoices()
+        transports = self.queries.query_all_transports()
         return render(request, "index.html", {"invoices": invoices, "transports": transports})
 
     @action(method="get", route="updates")
@@ -32,8 +26,8 @@ class IndexController(ActionView):
                 while True:
                     try:
                         q.get(timeout=15)
-                        invoices = state_repo.query_all_db()
-                        transports = transport_repo.query_all_db()
+                        invoices = self.queries.query_all_invoices()
+                        transports = self.queries.query_all_transports()
                         html = render_to_string(
                             "index.html", {"invoices": invoices, "transports": transports}
                         )

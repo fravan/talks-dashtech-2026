@@ -75,6 +75,12 @@
             line-height: 1.4;
             overflow-x: auto;
         }
+
+        .replay-section { margin-top: 2rem; border: 1px solid #ddd; border-radius: 6px; padding: 1.5rem; }
+        .replay-section h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
+        .replay-controls { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .replay-controls label { white-space: nowrap; }
+        .replay-controls input[type="range"] { flex: 1; cursor: pointer; }
     </style>
 </head>
 <body data-init="@get('/invoices/{{ uid }}/updates')">
@@ -94,7 +100,19 @@
         </button>
     </div>
 
-    {{ columns_html|safe }}
+    {% include "partials/both_invoices_side_by_side.html" with invoice=invoice transports=transports events=events %}
+
+    {% include "partials/projected_invoice.html" with projection=projection %}
+
+<div class="replay-section" data-signals="{ replay_version: {{ max_version }} }">
+    <h2>Replay</h2>
+    <div class="replay-controls">
+        <label>Version: <strong data-text="$replay_version"></strong> / {{ max_version }}</label>
+        <input type="range" min="0" max="{{ max_version }}" data-bind:replay_version
+               data-on:input="@get('/invoices/{{ invoice.uid }}/replay')">
+    </div>
+    {% include "partials/replay.html" with invoice=initial_projection max_version=max_version%}
+    </div>
 
     {% include "partials/toasts.html" %}
 </body>

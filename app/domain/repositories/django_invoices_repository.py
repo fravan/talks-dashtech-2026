@@ -19,7 +19,12 @@ from app.domain.entities.invoice_repository import (
     InvoiceRepository,
     SaveError,
 )
-from app.models.invoice_orm import InvoiceEventORM, InvoiceORM, TransportInInvoiceORM
+from app.models.invoice_orm import (
+    InvoiceEventORM,
+    InvoiceORM,
+    ProjectedInvoiceORM,
+    TransportInInvoiceORM,
+)
 
 # ---------------------------------------------------------------------------
 # State-based repository
@@ -29,14 +34,6 @@ from app.models.invoice_orm import InvoiceEventORM, InvoiceORM, TransportInInvoi
 class StateBasedInvoiceRepository(InvoiceRepository[StateBasedInvoice]):
     def create(self, uid: str, document_number: str) -> StateBasedInvoice:
         return StateBasedInvoice.create(uid, document_number)
-
-    def query_db(self, uid: str) -> tuple[InvoiceORM, list[TransportInInvoiceORM]]:
-        invoice = InvoiceORM.objects.get(uid=uid)
-        transports = TransportInInvoiceORM.objects.filter(invoice_uid=uid).all()
-        return (invoice, transports)
-
-    def query_all_db(self) -> list[InvoiceORM]:
-        return InvoiceORM.objects.all()
 
     def get(self, uid: str) -> Result[StateBasedInvoice, InvoiceNotFoundError]:
         orm = InvoiceORM.objects.filter(uid=uid).first()
@@ -108,16 +105,13 @@ class EventSourcedInvoiceRepository(InvoiceRepository[EventSourcedInvoice]):
     def create(self, uid: str, document_number: str) -> EventSourcedInvoice:
         return EventSourcedInvoice.create(uid, document_number)
 
-    def query_db(self, uid: str) -> list[InvoiceEventORM]:
-        return InvoiceEventORM.objects.filter(invoice_uid=uid).all()
-
     def get(self, uid: str) -> Result[EventSourcedInvoice, InvoiceNotFoundError]:
         orm_events = InvoiceEventORM.objects.filter(invoice_uid=uid)
         if len(orm_events) == 0:
             return Err(InvoiceNotFoundError())
 
         events = [_deserialize(e.event_type, e.event_data) for e in orm_events]
-        entity = EventSourcedInvoice.reconstitute(events, uid=uid, document_number="")
+        entity = EventSourcedInvoice.reconstitute(events)
         entity.set_known_saved_values_to_current()
         return Ok(entity)
 
@@ -134,6 +128,15 @@ class EventSourcedInvoiceRepository(InvoiceRepository[EventSourcedInvoice]):
                 )
                 version += 1
             invoice._pending_events.clear()
+            ProjectedInvoiceORM.objects.update_or_create(
+                uid=invoice.uid,
+                defaults={
+                    "document_number": invoice.document_number,
+                    "status": invoice.status,
+                    "transport_uids": sorted(invoice.transport_uids),
+                    "version": invoice._version - 1,
+                },
+            )
             return Ok(None)
         except IntegrityError:
             return Err(SaveError())

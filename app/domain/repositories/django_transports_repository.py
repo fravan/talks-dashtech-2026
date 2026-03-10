@@ -12,9 +12,6 @@ from app.models.transport_orm import TransportORM
 
 
 class DjangoTransportRepository(TransportRepository):
-    def query_all_db(self) -> list[TransportORM]:
-        return TransportORM.objects.all()
-
     def get(self, uid: str) -> Result[Transport, TransportNotFoundError]:
         orm = TransportORM.objects.filter(uid=uid).first()
         if orm is None:

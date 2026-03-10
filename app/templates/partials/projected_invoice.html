@@ -1,0 +1,17 @@
+<div id="projection" class="replay-section">
+    <h2>Projection <span class="tag">Projected ORM</span></h2>
+    <div>
+      <p><strong>UID:</strong> {{ projection.uid }}</p>
+      <p><strong>Version:</strong> {{ projection.version }}</p>
+      <p><strong>Document:</strong> {{ projection.document_number }}</p>
+      <p><strong>Status:</strong> <span class="status status-{{ projection.status }}">{{ projection.status }}</span></p>
+      <p><strong>Transports:</strong></p>
+      <ul>
+        {% for t in projection.transport_uids %}
+        <li>{{ t }}</li>
+        {% empty %}
+        <li><em>No transports yet.</em></li>
+        {% endfor %}
+      </ul>
+    </div>
+</div>

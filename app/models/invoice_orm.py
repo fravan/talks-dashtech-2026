@@ -26,7 +26,9 @@ class TransportInInvoiceORM(models.Model):
     class Meta:
         db_table = "invoice_transports"
         constraints = [
-            models.UniqueConstraint(fields=["invoice_uid", "transport_uid"], name="pk_invoice_transport")
+            models.UniqueConstraint(
+                fields=["invoice_uid", "transport_uid"], name="pk_invoice_transport"
+            )
         ]
 
 
@@ -35,9 +37,9 @@ class InvoiceEventORM(models.Model):
 
     objects: models.Manager["InvoiceEventORM"]  # ty:ignore[invalid-type-arguments]
 
-    invoice_uid = models.TextField(db_index=True)
-    version = models.IntegerField()
-    event_type = models.TextField()
+    invoice_uid: str = models.TextField(db_index=True)  # ty:ignore[invalid-assignment]
+    version: int = models.IntegerField()  # ty:ignore[invalid-assignment]
+    event_type: str = models.TextField()  # ty:ignore[invalid-assignment]
     event_data = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -45,3 +47,18 @@ class InvoiceEventORM(models.Model):
         db_table = "invoice_events"
         unique_together = [("invoice_uid", "version")]
         ordering = ["version"]
+
+
+class ProjectedInvoiceORM(models.Model):
+    """Read model derived by replaying the event log."""
+
+    objects: models.Manager["ProjectedInvoiceORM"]  # ty:ignore[invalid-type-arguments]  # type: ignore[type-arg]
+
+    uid = models.TextField(primary_key=True)
+    document_number = models.TextField()
+    status = models.TextField(default="draft")
+    transport_uids = models.JSONField(default=list)
+    version: int = models.IntegerField()  # ty:ignore[invalid-assignment]
+
+    class Meta:
+        db_table = "invoice_projections"
