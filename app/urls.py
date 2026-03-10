@@ -1,14 +1,17 @@
 from django.urls import path
 
-from app.controllers import InvoiceController, InvoicesController, TransportsController
-
-from . import views
+from app.controllers import IndexController, InvoiceController, InvoicesController, TransportsController
 
 urlpatterns = [
-    path("", views.index),
-    path("updates", views.updates),
+    # Index
+    path("", IndexController.as_view()),
+    path("updates", IndexController.as_view(), {"action_route": "updates"}),
+
+    # Invoices
     path("invoices", InvoicesController.as_view()),
     path("invoices/<str:uid>", InvoiceController.as_view()),
     path("invoices/<str:uid>/<str:action_route>", InvoiceController.as_view()),
+
+    # Transports
     path("transports", TransportsController.as_view()),
 ]
