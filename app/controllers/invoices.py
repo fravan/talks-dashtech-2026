@@ -2,7 +2,7 @@ import json
 from uuid import uuid4
 
 from django.http import HttpResponse
-from django.views import View
+from app.controllers.base import ActionView
 
 from app.bus import bus
 from app.domain.entities.base import Err
@@ -13,7 +13,7 @@ from app.domain.repositories.django_invoices_repository import (
 from app.domain.usecases.create_invoice import CreateInvoiceUseCase
 
 
-class InvoicesController(View):
+class InvoicesController(ActionView):
     def post(self, request):
         payload = json.loads(request.body)
 

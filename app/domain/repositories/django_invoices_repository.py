@@ -39,7 +39,7 @@ class StateBasedInvoiceRepository(InvoiceRepository[StateBasedInvoice]):
         return InvoiceORM.objects.all()
 
     def get(self, uid: str) -> Result[StateBasedInvoice, InvoiceNotFoundError]:
-        orm = InvoiceORM.objects.first(uid=uid)
+        orm = InvoiceORM.objects.filter(uid=uid).first()
         if orm is None:
             return Err(InvoiceNotFoundError())
 

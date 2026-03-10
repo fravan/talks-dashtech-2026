@@ -15,7 +15,7 @@ class DjangoTransportRepository(TransportRepository):
         return TransportORM.objects.all()
 
     def get(self, uid: str) -> Result[Transport, TransportNotFoundError]:
-        orm = TransportORM.objects.first(uid=uid)
+        orm = TransportORM.objects.filter(uid=uid).first()
         if orm is None:
             return Err(TransportNotFoundError())
 

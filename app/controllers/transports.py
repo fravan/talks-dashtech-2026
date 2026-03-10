@@ -1,7 +1,7 @@
 import json
 
 from django.http import HttpResponse
-from django.views import View
+from app.controllers.base import ActionView
 
 from app.bus import bus
 from app.domain.entities.base import Err, Ok
@@ -9,7 +9,7 @@ from app.domain.repositories.django_transports_repository import DjangoTransport
 from app.domain.usecases.create_transport import CreateTransportUseCase
 
 
-class TransportsController(View):
+class TransportsController(ActionView):
     def post(self, request):
         payload = json.loads(request.body)
         transport_uid = payload.get("transport_uid", "T-001")

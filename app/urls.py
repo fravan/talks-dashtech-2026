@@ -6,8 +6,9 @@ from . import views
 
 urlpatterns = [
     path("", views.index),
+    path("updates", views.updates),
     path("invoices", InvoicesController.as_view()),
     path("invoices/<str:uid>", InvoiceController.as_view()),
+    path("invoices/<str:uid>/<str:action_route>", InvoiceController.as_view()),
     path("transports", TransportsController.as_view()),
-    path("updates", views.updates),
 ]

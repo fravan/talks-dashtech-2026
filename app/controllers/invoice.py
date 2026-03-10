@@ -4,8 +4,8 @@ import queue
 from datastar_py import ServerSentEventGenerator as SSE
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
-from django.views import View
 
+from app.controllers.base import ActionView, action
 from app.bus import bus
 from app.domain.entities.base import Err
 from app.domain.repositories.django_invoices_repository import (
@@ -17,12 +17,13 @@ from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUs
 from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
 
 
-class InvoiceController(View):
+class InvoiceController(ActionView):
     def get(self, request, uid: str):
         return render(
             request, "invoice.html", {"uid": uid, "columns_html": _render_both_invoices(uid)}
         )
 
+    @action(method="get", route="updates")
     def get_updates(self, request, uid: str):
         def stream():
             q = bus.subscribe_invoice(uid)
@@ -38,6 +39,7 @@ class InvoiceController(View):
 
         return StreamingHttpResponse(stream(), content_type="text/event-stream")
 
+    @action(method="post", route="add-transport")
     def post_add_transport(self, request, uid: str):
         body = json.loads(request.body)
         transport_uid = body.get("transport_uid", "").strip()
@@ -59,7 +61,8 @@ class InvoiceController(View):
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
 
-    def post_finalize_invoice(request, uid: str):
+    @action(method="post", route="finalize")
+    def post_finalize_invoice(self, request, uid: str):
         match FinalizeInvoiceUseCase(StateBasedInvoiceRepository()).execute(uid):
             case Err(_):
                 return HttpResponse(status=400)
