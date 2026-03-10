@@ -1,40 +1,108 @@
-# Event sourcing demo
+# Practical Event Sourcing !
 
-## Goal
+---
 
-- Present what is event sourcing
-- Show a practical use case around invoices
+# What is event sourcing ?
 
-# What is event sourcing
+Instead of saving the **current state** of your data, you save the **sequence of events** that led to it.
 
-Instead of saving the current state of your data, you save the sequence of events that led to it. The state becomes a projection — derived by replaying events.
+> The state becomes a projection (aka a view, a read model) — derived by replaying events.
 
-# Practical example
+---
 
-We want to show an example for some invoices. We are in a Transport Management System, so the invoices are related to transports.
-Transports are not event sourced, only the invoice will be, as the example needs to fit a real world scenario where everything is not perfect.
+# Why use event sourcing ?
 
-To keep the example brief :
+<!--
+Full audit trails: Every change is recorded, you always know what happened, when, and in what order
+Mistakes are recoverable: You can compensate or replay, instead of losing data forever
+No information loss: State-based storage only keeps the latest snapshot; events keep the full history
+Temporal queries: Reconstruct the state at any point in time by replaying up to a given event
+Multiple projections: The same event log can feed different read models (e.g. a balance, a status, a timeline) without re-migrating data
+Debugging is easier: Reproduce any bug by replaying the exact sequence of events that caused it
+-->
 
-- an invoice can be linked to multiple transports
-- a transport holds its invoiced status
-- a transport can be linked to multiple invoices (in case an invoice got canceled or refunded)
+- Full audit trails
+- Mistakes are recoverable
+- No information loss
+- Temporal queries
+- Multiple projections
+- Debugging is easier
 
-Let's brainstorm some scenario ideas around this simple model.
+---
 
-## Demo scenario: The bug and the fix
+# Why not ?
 
-An invoice starts in **Draft** state. Transports can be added freely. Once **Finalized**, it should be immutable.
+<!--
+- CRUD with no history requirements
+Event sourcing adds significant complexity — aggregates, events, projections, reconstitution.
+For simple CRUD with no audit requirements, it's overkill.
 
-**The demo flow:**
+- GDPR / right to erasure
 
-1. Create an invoice (Draft), add Transport A and B, finalize it → state looks correct
-2. **The bug**: intentionally omit the finalization check — add Transport C to the finalized invoice, it goes through
-3. Show the problem with **state-based storage**: 3 transports linked, no way to tell which was added by mistake without external logs/guessing
-4. Show the power of **event sourcing**: the event log clearly shows `TransportAdded(C)` happened *after* `InvoiceFinalized` — the mistake is obvious
-5. **Fix option 1**: remove the bad event from the log (simple, loses audit trail)
-6. **Fix option 2**: append a compensating `TransportRemoved(C)` event — mistake and correction both preserved
+This is the hardest blocker. ES is append-only and immutable by design.
+If users can legally request deletion of their personal data, you have a fundamental conflict.
+Not impossible, but a real architectural constraint we must plan for upfront.
 
-**Then fix the bug**: add the guard (`raise` if invoice is finalized), show it now rejects the invalid action.
+- High-frequency, low-value writes
 
-**Key message**: event sourcing doesn't prevent bugs, but it makes mistakes visible and correctable without data loss.
+Sensor data, metrics, telemetry. If we're storing trucks readings every second from thousands of trucks, we want a time-series database.
+The "history" *is* the data — ES adds zero value and creates a massive, slow-to-replay event log.
+
+- Short-lived aggregates with no audit value
+
+A shopping cart that converts to an order. Once converted, nobody cares about every item add/remove during checkout.
+The history has no business value — we're paying the complexity cost for nothing.
+-->
+
+Some scenarios where ES is surely the **wrong** tool.
+
+- CRUD with no history requirements
+- GDPR / right to erasure
+- High frequency / low-value writes
+- Short lived aggregates with no audit value
+
+---
+
+# What are the costs ?
+
+<!--
+- Steep learning curve
+The whole team needs to understand the model.
+A dev unfamiliar with event sourcing will likely make mistakes that are hard to debug.
+
+- Querying is harder
+
+We can't just `SELECT * WHERE status = 'active'`. Queries require **projections** to be built and maintained separately.
+
+- Schema evolution is painful
+
+Events are immutable and permanent. If our event structure changes (renamed field, new required data), we need migration strategies :
+— upcasters (non trivial)
+- versioned events (fairly easy for added data)
+
+that are non-trivial to get right…
+
+- Renaming / removing a field requires upcasters
+- Splitting or merging events is non trivial
+- Event logs that grows forever, at some point we need to snapshot it and loose all ES benefits
+
+-->
+
+- Steep learning curve
+- Querying is harder
+- Schema evolution is painful (snapshot, upcasters, event versioning, etc.)
+
+---
+
+# IMPORTANT note
+
+Event sourcing events are an internal implementation detail of the aggregate (how state is persisted).
+**Not to be confused with domain events** that are what you publish outward so other bounded contexts can react.
+
+> They may look similar but serve completely different purposes.
+
+---
+
+# DEMO TIME !
+
+![](https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExaGRvdXUwdHZmZ3d1MTNyMHE5NzYxaDc1NWt5eTduMmkydTVtODA4NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l4FATJpd4LWgeruTK/giphy.gif)

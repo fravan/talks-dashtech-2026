@@ -107,7 +107,8 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
     # --- commands ---
 
     def add_transport(self, transport_uid: str) -> None:
-        self.record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
+        if transport_uid not in self.transport_uids:
+            self.record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
 
     def remove_transport(self, transport_uid: str) -> None:
         if transport_uid in self.transport_uids:
