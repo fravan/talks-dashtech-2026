@@ -1,18 +1,5 @@
-<div
-  role="alert"
-  class="alert relative group alert-success"
->
-  <span>{{ msg }}</span>
-  <button
-    type="button"
-    class="btn btn-xs btn-circle btn-success"
-    onclick="this.closest('[role=alert]').remove()"
-  >
-    X
-  </button>
-    <div
-      class="h-1 bg-black/50 absolute top-0 inset-x-0 rounded-box animate-runout group-hover:animation-paused"
-      style="animation-duration: 5000ms"
-      onanimationend="this.closest('[role=alert]').remove()"
-    ></div>
+<div role="alert" class="toast-alert toast-alert--success">
+    <span>{{ msg }}</span>
+    <button type="button" class="toast-close" onclick="this.closest('[role=alert]').remove()">✕</button>
+    <div class="toast-progress" onanimationend="this.closest('[role=alert]').remove()"></div>
 </div>

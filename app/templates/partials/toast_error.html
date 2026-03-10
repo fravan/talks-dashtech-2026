@@ -1,13 +1,5 @@
-<div
-  role="alert"
-  class="alert relative group alert-error"
->
-  <span>{{ msg }}</span>
-  <button
-    type="button"
-    class="btn btn-xs btn-circle btn-error"
-    onclick="this.closest('[role=alert]').remove()"
-  >
-    X
-  </button>
+<div role="alert" class="toast-alert toast-alert--error">
+    <span>{{ msg }}</span>
+    <button type="button" class="toast-close" onclick="this.closest('[role=alert]').remove()">✕</button>
+    <div class="toast-progress" onanimationend="this.closest('[role=alert]').remove()"></div>
 </div>
