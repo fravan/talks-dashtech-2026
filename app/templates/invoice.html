@@ -83,11 +83,13 @@
         .replay-controls input[type="range"] { flex: 1; cursor: pointer; }
     </style>
 </head>
-<body data-init="@get('/invoices/{{ uid }}/updates')">
+<body data-init="@get('/invoices/{{ uid }}/updates')"
+      data-signals="{ transport_uid: 'T-001', replay_version: {{ max_version }} }"
+  >
     <nav><a href="/">← All invoices</a></nav>
     <h1>Invoice {{ uid }}</h1>
 
-    <div class="actions" data-signals="{ transport_uid: 'T-001' }">
+    <div class="actions" >
         <div>
             <label>Transport UID</label>
             <input type="text" data-bind:transport_uid>
@@ -104,14 +106,15 @@
 
     {% include "partials/projected_invoice.html" with projection=projection %}
 
-<div class="replay-section" data-signals="{ replay_version: {{ max_version }} }">
+    <div class="replay-section">
     <h2>Replay</h2>
     <div class="replay-controls">
         <label>Version: <strong data-text="$replay_version"></strong> / {{ max_version }}</label>
-        <input type="range" min="0" max="{{ max_version }}" data-bind:replay_version
+        <input type="range" min="0" max="{{ max_version }}"
+               data-bind:replay_version
                data-on:input="@get('/invoices/{{ invoice.uid }}/replay')">
     </div>
-    {% include "partials/replay.html" with invoice=initial_projection max_version=max_version%}
+    {% include "partials/replay.html" with invoice=projection max_version=max_version%}
     </div>
 
     {% include "partials/toasts.html" %}

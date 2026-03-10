@@ -50,8 +50,22 @@ class InvoiceController(ActionView):
                 while True:
                     try:
                         q.get(timeout=15)
-                        yield SSE.patch_elements(_render_both_invoices(self.queries, uid))
-                        yield SSE.patch_elements(_render_projection(self.queries, uid))
+                        [invoice, transports] = self.queries.get_invoice_state(uid)
+                        events = self.queries.get_invoice_events(uid)
+                        projection = self.queries.get_invoice_projection(uid)
+                        yield SSE.patch_elements(
+                            render_to_string(
+                                "invoice.html",
+                                {
+                                    "uid": uid,
+                                    "invoice": invoice,
+                                    "transports": transports,
+                                    "events": events,
+                                    "projection": projection,
+                                    "max_version": projection.version,
+                                },
+                            )
+                        )
                     except queue.Empty:
                         yield ": keepalive\n\n"
             finally:
@@ -87,7 +101,8 @@ class InvoiceController(ActionView):
 
     @action(method="get", route="replay")
     def get_replay(self, request, uid: str):
-        version = int(request.GET.get("replay_version", 0))
+        signals = json.loads(request.GET.get("datastar", "{}"))
+        version = int(signals.get("replay_version", 0))
         [invoice, max_version] = self.queries.get_projection_at_version(uid, version)
         html = render_to_string(
             "partials/replay.html", {"invoice": invoice, "max_version": max_version}
@@ -108,27 +123,3 @@ class InvoiceController(ActionView):
 
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
-
-
-def _render_both_invoices(queries: DjangoORMQueries, uid: str) -> str:
-    [invoice, transports] = queries.get_invoice_state(uid)
-    events = queries.get_invoice_events(uid)
-
-    return render_to_string(
-        "partials/both_invoices_side_by_side.html",
-        {
-            "invoice": invoice,
-            "transports": transports,
-            "events": events,
-        },
-    )
-
-
-def _render_projection(queries: DjangoORMQueries, uid: str) -> str:
-    projection = queries.get_invoice_projection(uid)
-    return render_to_string(
-        "partials/projected_invoice.html",
-        {
-            "projection": projection,
-        },
-    )
