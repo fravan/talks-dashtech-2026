@@ -1,15 +1,13 @@
-from app.domain.entities.base import DashdocFrozenBaseModel, Err, Ok, Result
+from app.domain.entities.base import Err, Ok, Result
 from app.domain.entities.invoice import Invoice
 from app.domain.entities.invoice_repository import InvoiceNotFoundError, InvoiceRepository
 from app.domain.entities.invoice_repository import SaveError as InvoiceSaveError
 from app.domain.entities.transport import Transport
 from app.domain.entities.transport_repository import SaveError as TransportSaveError
 from app.domain.entities.transport_repository import TransportNotFoundError, TransportRepository
-
-
-class TransportLinkedToFinalizedInvoiceError(DashdocFrozenBaseModel):
-    invoice_uid: str
-
+from app.domain.usecases.remove_transport_from_invoice import (
+    TransportLinkedToFinalizedInvoiceError,
+)
 
 AddTransportToInvoiceErrors = (
     InvoiceNotFoundError

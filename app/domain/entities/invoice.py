@@ -47,11 +47,16 @@ class TransportRemoved(DashdocFrozenBaseModel):
     reason: str = "user action"
 
 
+class TransportAddedCompensated(DashdocFrozenBaseModel):
+    transport_uid: str
+    reason: str
+
+
 class InvoiceFinalized(DashdocFrozenBaseModel):
     pass
 
 
-InvoiceEvent = InvoiceCreated | TransportAdded | TransportRemoved | InvoiceFinalized
+InvoiceEvent = InvoiceCreated | TransportAdded | TransportRemoved | TransportAddedCompensated | InvoiceFinalized
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +126,11 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
             self.record(TransportRemoved(transport_uid=transport_uid, reason=reason))
         return True
 
+    def compensate_transport_added(self, transport_uid: str, reason: str) -> None:
+        """Admin-only: correct a mistaken TransportAdded without business rule checks."""
+        if transport_uid in self.transport_uids:
+            self.record(TransportAddedCompensated(transport_uid=transport_uid, reason=reason))
+
     def get_invoice_number(self) -> str:
         return self.document_number
 
@@ -138,6 +148,8 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
             case TransportAdded():
                 self.transport_uids.add(event.transport_uid)
             case TransportRemoved():
+                self.transport_uids.discard(event.transport_uid)
+            case TransportAddedCompensated():
                 self.transport_uids.discard(event.transport_uid)
             case InvoiceFinalized():
                 self.status = "finalized"

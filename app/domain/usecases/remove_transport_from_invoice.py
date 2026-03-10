@@ -1,12 +1,21 @@
-from app.domain.entities.base import Err, Ok, Result
+from app.domain.entities.base import DashdocFrozenBaseModel, Err, Ok, Result
 from app.domain.entities.invoice import Invoice
 from app.domain.entities.invoice_repository import InvoiceNotFoundError, InvoiceRepository
 from app.domain.entities.invoice_repository import SaveError as InvoiceSaveError
 from app.domain.entities.transport_repository import SaveError as TransportSaveError
 from app.domain.entities.transport_repository import TransportNotFoundError, TransportRepository
 
+
+class TransportLinkedToFinalizedInvoiceError(DashdocFrozenBaseModel):
+    invoice_uid: str
+
+
 RemoveTransportFromInvoiceErrors = (
-    InvoiceNotFoundError | TransportNotFoundError | InvoiceSaveError | TransportSaveError
+    InvoiceNotFoundError
+    | TransportNotFoundError
+    | InvoiceSaveError
+    | TransportSaveError
+    | TransportLinkedToFinalizedInvoiceError
 )
 
 
@@ -32,7 +41,8 @@ class RemoveTransportFromInvoiceUseCase[T: Invoice]:
             case Ok(transport):
                 pass
 
-        invoice.remove_transport(transport.uid, reason)
+        if not invoice.remove_transport(transport.uid, reason):
+            return Err(TransportLinkedToFinalizedInvoiceError(invoice_uid=invoice_uid))
         transport.set_invoice_number(None)
 
         match self.invoice_repo.save(invoice):

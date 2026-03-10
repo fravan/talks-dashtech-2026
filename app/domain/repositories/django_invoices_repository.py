@@ -12,6 +12,7 @@ from app.domain.entities.invoice import (
     InvoiceFinalized,
     StateBasedInvoice,
     TransportAdded,
+    TransportAddedCompensated,
     TransportRemoved,
 )
 from app.domain.entities.invoice_repository import (
@@ -98,6 +99,7 @@ _EVENT_TYPE_MAP = {
     "InvoiceCreated": InvoiceCreated,
     "TransportAdded": TransportAdded,
     "TransportRemoved": TransportRemoved,
+    "TransportAddedCompensated": TransportAddedCompensated,
     "InvoiceFinalized": InvoiceFinalized,
 }
 

@@ -19,12 +19,13 @@ from app.domain.repositories.django_invoices_repository import (
 )
 from app.domain.repositories.django_transports_repository import DjangoTransportRepository
 from app.domain.repositories.queries import DjangoORMQueries
-from app.domain.usecases.add_transport_to_invoice import (
-    AddTransportToInvoiceUseCase,
+from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUseCase
+from app.domain.usecases.compensate_transport_added import CompensateTransportAddedUseCase
+from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
+from app.domain.usecases.remove_transport_from_invoice import (
+    RemoveTransportFromInvoiceUseCase,
     TransportLinkedToFinalizedInvoiceError,
 )
-from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
-from app.domain.usecases.remove_transport_from_invoice import RemoveTransportFromInvoiceUseCase
 
 
 class InvoiceController(ActionView):
@@ -93,8 +94,8 @@ class InvoiceController(ActionView):
                 return err_response("Invoice not found")
             case Err(TransportNotFoundError()):
                 return err_response(f"Transport {transport_uid} not found")
-            case Err(TransportLinkedToFinalizedInvoiceError()) as e:
-                return err_response(f"Transport is already linked to invoice {e.invoice_uid}")
+            case Err(TransportLinkedToFinalizedInvoiceError(invoice_uid=invoice_uid)):
+                return err_response(f"Transport is already linked to invoice {invoice_uid}")
             case Err(_):
                 return err_response("Failed to add transport")
 
@@ -117,6 +118,8 @@ class InvoiceController(ActionView):
                 return err_response("Invoice not found")
             case Err(TransportNotFoundError()):
                 return err_response(f"Transport {transport_uid} not found")
+            case Err(TransportLinkedToFinalizedInvoiceError()):
+                return err_response("Cannot remove a transport from a finalized invoice")
             case Err(_):
                 return err_response("Failed to remove transport")
 
@@ -125,6 +128,21 @@ class InvoiceController(ActionView):
         ).execute(uid, transport_uid):
             case Err(_):
                 return err_response("Failed to remove transport")
+
+        transaction.on_commit(lambda: bus.publish_invoice(uid))
+        return HttpResponse(status=204)
+
+    @action(method="post", route="compensate-transport/<str:transport_uid>")
+    @transaction.atomic
+    def post_compensate_transport(self, request, uid: str, transport_uid: str):
+        body = json.loads(request.body)
+        reason = body.get("reason", "Manually compensated via admin tool").strip()
+
+        match CompensateTransportAddedUseCase().execute(uid, transport_uid, reason):
+            case Err(InvoiceNotFoundError()):
+                return err_response("Invoice not found")
+            case Err(_):
+                return err_response("Failed to apply compensation")
 
         transaction.on_commit(lambda: bus.publish_invoice(uid))
         return HttpResponse(status=204)

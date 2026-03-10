@@ -14,6 +14,15 @@
         <span><strong>{{ e.event_type }}</strong></span>
       </summary>
       <pre>{{ e.event_data|json_pretty }}</pre>
+      {% if e.event_type == "TransportAdded" %}
+      <div class="compensate-action">
+          <span class="admin-label">⚙ admin</span>
+          <button class="danger small"
+                  data-on:click="@post('/invoices/{{ uid }}/compensate-transport/{{ e.event_data.transport_uid }}')">
+              Create compensating event
+          </button>
+      </div>
+      {% endif %}
   </details>
   {% endfor %}
 </div>

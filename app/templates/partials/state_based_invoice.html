@@ -7,10 +7,12 @@
     {% for t in transports %}
     <li class="transport-row">
       {{ t.transport_uid }}
+      {% if invoice.status == "draft" %}
       <button class="danger small"
         data-on:click="@delete('/invoices/{{ invoice.uid }}/remove-transport/{{ t.transport_uid }}')">
         ✕
       </button>
+      {% endif %}
     </li>
     {% empty %}
     <li><em>No transports yet.</em></li>
