@@ -4,6 +4,7 @@ from app.domain.entities.base import Err, Ok, Result
 from app.domain.entities.transport import Transport
 from app.domain.entities.transport_repository import (
     SaveError,
+    TransportAlreadyExistsError,
     TransportNotFoundError,
     TransportRepository,
 )
@@ -26,10 +27,30 @@ class DjangoTransportRepository(TransportRepository):
         return Ok(transport)
 
     def save(self, transport: Transport) -> Result[None, SaveError]:
-        try:
-            TransportORM.objects.update_or_create(
-                uid=transport.uid,
-            )
-            return Ok(None)
-        except IntegrityError:
-            return Err(SaveError())
+        orm = self._to_orm(transport)
+        if transport.last_known_saved_values is None:
+            try:
+                orm.save(force_insert=True)
+                return Ok(None)
+            except IntegrityError:
+                return Err(TransportAlreadyExistsError())
+        else:
+            try:
+                orm.save(force_update=True)
+                return Ok(None)
+            except IntegrityError:
+                return Err(TransportNotFoundError())
+
+    def _to_orm(self, transport: Transport) -> TransportORM:
+        return TransportORM(
+            uid=transport.uid,
+            invoice_number=transport.invoice_number,
+        )
+
+    def _to_entity(self, orm: TransportORM) -> Transport:
+        transport = Transport(
+            uid=orm.uid,
+            invoice_number=orm.invoice_number,
+        )
+        transport.set_known_saved_values_to_current()
+        return transport

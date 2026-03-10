@@ -8,8 +8,11 @@ class TransportNotFoundError:
     pass
 
 
-class SaveError:
+class TransportAlreadyExistsError:
     pass
+
+
+SaveError = TransportNotFoundError | TransportAlreadyExistsError
 
 
 class TransportRepository:
