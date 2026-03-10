@@ -30,13 +30,21 @@
     <h1>Event Sourcing Demo</h1>
     <p class="subtitle">Invoice management — state-based vs event-sourced.</p>
 
-    <div class="actions" data-signals="{ document_number: 'INV-001' }">
+    <div class="actions" data-signals="{ document_number: 'INV-001', transport_id: 'T-001' }">
         <div>
             <label>Document number</label>
             <input type="text" data-bind:document_number>
         </div>
         <button class="primary" data-on:click="@post('/invoices/create')">
             Create invoice
+        </button>
+
+        <div>
+            <label>Transport id</label>
+            <input type="text" data-bind:transport_id>
+        </div>
+        <button class="primary" data-on:click="@post('/transports/create')">
+            Create transport
         </button>
     </div>
 
@@ -46,10 +54,9 @@
             {% for uid in transports %}
             <li>{{ uid }}</li>
             {% empty %}
-            <li><em>none</em></li>
+            <li><em>no transports yet.</em></li>
             {% endfor %}
         </ul>
-        <button data-on:click="@post('/transports/create')">Add transport</button>
     </div>
 
     <h2>Invoices</h2>

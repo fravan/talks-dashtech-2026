@@ -1,10 +1,26 @@
+from abc import abstractmethod
 from typing import Literal, assert_never
 
 from pydantic import Field
 
-from app.domain.base import DashdocBaseModel, DashdocFrozenBaseModel, EventSourcedAggregate
+from app.domain.entities.base import (
+    DashdocBaseModel,
+    DashdocFrozenBaseModel,
+    EventSourcedAggregate,
+)
 
 InvoiceStatus = Literal["draft", "finalized"]
+
+
+class Invoice:
+    @abstractmethod
+    def finalize(self) -> None: ...
+
+    @abstractmethod
+    def add_transport(self, transport_uid: str) -> None: ...
+
+    @abstractmethod
+    def remove_transport(self, transport_uid: str) -> None: ...
 
 
 # ---------------------------------------------------------------------------
@@ -39,7 +55,7 @@ InvoiceEvent = InvoiceCreated | TransportAdded | TransportRemoved | InvoiceFinal
 # ---------------------------------------------------------------------------
 
 
-class StateBasedInvoice(DashdocBaseModel):
+class StateBasedInvoice(DashdocBaseModel, Invoice):
     uid: str
     document_number: str
     status: InvoiceStatus = "draft"
@@ -59,7 +75,6 @@ class StateBasedInvoice(DashdocBaseModel):
             self.status = "finalized"
 
     def add_transport(self, transport_uid: str) -> None:
-        # FIXME: We should not allow to add a transport on a finalized invoice
         self.transport_uids.add(transport_uid)
 
     def remove_transport(self, transport_uid: str) -> None:
@@ -71,7 +86,7 @@ class StateBasedInvoice(DashdocBaseModel):
 # ---------------------------------------------------------------------------
 
 
-class EventSourcedInvoice(EventSourcedAggregate):
+class EventSourcedInvoice(EventSourcedAggregate, Invoice):
     uid: str = ""
     document_number: str = ""
     status: InvoiceStatus = "draft"
@@ -86,7 +101,6 @@ class EventSourcedInvoice(EventSourcedAggregate):
     # --- commands ---
 
     def add_transport(self, transport_uid: str) -> None:
-        # FIXME: We should not allow to add a transport on a finalized invoice
         self.record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
 
     def remove_transport(self, transport_uid: str) -> None:
