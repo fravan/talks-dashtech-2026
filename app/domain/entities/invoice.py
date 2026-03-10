@@ -14,6 +14,9 @@ InvoiceStatus = Literal["draft", "finalized"]
 
 class Invoice:
     @abstractmethod
+    def get_invoice_number() -> str: ...
+
+    @abstractmethod
     def finalize(self) -> None: ...
 
     @abstractmethod
