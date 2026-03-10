@@ -5,7 +5,13 @@
   <p><strong>Transports:</strong></p>
   <ul>
     {% for t in transports %}
-    <li>{{ t.transport_uid }}</li>
+    <li class="transport-row">
+      {{ t.transport_uid }}
+      <button class="danger small"
+        data-on:click="@delete('/invoices/{{ invoice.uid }}/remove-transport/{{ t.transport_uid }}')">
+        ✕
+      </button>
+    </li>
     {% empty %}
     <li><em>No transports yet.</em></li>
     {% endfor %}

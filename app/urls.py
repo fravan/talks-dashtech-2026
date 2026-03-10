@@ -10,7 +10,7 @@ urlpatterns = [
     # Invoices
     path("invoices", InvoicesController.as_view()),
     path("invoices/<str:uid>", InvoiceController.as_view()),
-    path("invoices/<str:uid>/<str:action_route>", InvoiceController.as_view()),
+    path("invoices/<str:uid>/<path:action_route>", InvoiceController.as_view()),
 
     # Transports
     path("transports", TransportsController.as_view()),

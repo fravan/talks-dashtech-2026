@@ -20,6 +20,7 @@ from app.domain.repositories.django_transports_repository import DjangoTransport
 from app.domain.repositories.queries import DjangoORMQueries
 from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUseCase
 from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
+from app.domain.usecases.remove_transport_from_invoice import RemoveTransportFromInvoiceUseCase
 
 
 class InvoiceController(ActionView):
@@ -95,6 +96,27 @@ class InvoiceController(ActionView):
         ).execute(uid, transport_uid):
             case Err(_):
                 return sse_response(merge_toast_error("Failed to add transport"))
+
+        bus.publish_invoice(uid)
+        return HttpResponse(status=204)
+
+    @action(method="delete", route="remove-transport/<str:transport_uid>")
+    def delete_remove_transport(self, _request, uid: str, transport_uid: str):
+        match RemoveTransportFromInvoiceUseCase(
+            StateBasedInvoiceRepository(), DjangoTransportRepository()
+        ).execute(uid, transport_uid):
+            case Err(InvoiceNotFoundError()):
+                return sse_response(merge_toast_error("Invoice not found"))
+            case Err(TransportNotFoundError()):
+                return sse_response(merge_toast_error(f"Transport {transport_uid} not found"))
+            case Err(_):
+                return sse_response(merge_toast_error("Failed to remove transport"))
+
+        match RemoveTransportFromInvoiceUseCase(
+            EventSourcedInvoiceRepository(), DjangoTransportRepository()
+        ).execute(uid, transport_uid):
+            case Err(_):
+                return sse_response(merge_toast_error("Failed to remove transport"))
 
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
