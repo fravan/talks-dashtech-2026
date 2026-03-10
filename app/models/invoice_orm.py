@@ -4,20 +4,21 @@ from django.db import models
 class InvoiceORM(models.Model):
     """State-based invoice: stores current state directly."""
 
-    objects: models.Manager["InvoiceORM"]
+    objects: models.Manager["InvoiceORM"]  # ty:ignore[invalid-type-arguments]
 
     uid = models.TextField(primary_key=True)
-    document_number = models.TextField()
+    document_number = models.TextField(unique=True)
     status = models.TextField(default="draft")  # draft | finalized
 
     class Meta:
         db_table = "invoices"
+        ordering = ["document_number"]
 
 
 class TransportInInvoiceORM(models.Model):
     """Explicit join table linking transports to a state-based invoice."""
 
-    objects: models.Manager["TransportInInvoiceORM"]
+    objects: models.Manager["TransportInInvoiceORM"]  # ty:ignore[invalid-type-arguments]
 
     invoice_uid = models.TextField(db_index=True)
     transport_uid = models.TextField(db_index=True)
@@ -32,7 +33,7 @@ class TransportInInvoiceORM(models.Model):
 class InvoiceEventORM(models.Model):
     """Event-sourced invoice: stores the sequence of events."""
 
-    objects: models.Manager["InvoiceEventORM"]
+    objects: models.Manager["InvoiceEventORM"]  # ty:ignore[invalid-type-arguments]
 
     invoice_uid = models.TextField(db_index=True)
     version = models.IntegerField()

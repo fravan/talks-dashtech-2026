@@ -27,7 +27,7 @@ class InvoiceController(ActionView):
         )
 
     @action(method="get", route="updates")
-    def get_updates(self, request, uid: str):
+    def get_updates(self, _request, uid: str):
         def stream():
             q = bus.subscribe_invoice(uid)
             try:
@@ -69,7 +69,7 @@ class InvoiceController(ActionView):
         return HttpResponse(status=204)
 
     @action(method="post", route="finalize")
-    def post_finalize_invoice(self, request, uid: str):
+    def post_finalize_invoice(self, _request, uid: str):
         match FinalizeInvoiceUseCase(StateBasedInvoiceRepository()).execute(uid):
             case Err(InvoiceNotFoundError()):
                 return sse_response(merge_toast_error("Invoice not found"))
