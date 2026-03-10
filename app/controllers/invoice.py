@@ -4,10 +4,11 @@ import queue
 from datastar_py import ServerSentEventGenerator as SSE
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 
+from app.bus import bus
 from app.controllers.base import ActionView, action
 from app.controllers.share import merge_toast_error, sse_response
-from app.bus import bus
 from app.domain.entities.base import Err
 from app.domain.entities.invoice_repository import InvoiceNotFoundError
 from app.domain.entities.transport_repository import TransportNotFoundError
@@ -86,58 +87,13 @@ class InvoiceController(ActionView):
 
 def _render_both_invoices(uid: str) -> str:
     [invoice, transports] = StateBasedInvoiceRepository().query_db(uid)
-    transports_html = (
-        "".join(f"<li>{t.transport_uid}</li>" for t in transports) or "<li><em>none</em></li>"
-    )
-    state_html = f"""
-    <div id="state-invoice">
-        <p><strong>UID:</strong> {invoice.uid}</p>
-        <p><strong>Document:</strong> {invoice.document_number}</p>
-        <p><strong>Status:</strong> <span class="status status-{invoice.status}">{invoice.status}</span></p>
-        <p><strong>Transports:</strong></p>
-        <ul>{transports_html}</ul>
-    </div>
-    """
+    events = EventSourcedInvoiceRepository().query_db(uid)
 
-    events_sourced = EventSourcedInvoiceRepository().query_db(uid)
-    events_html = "".join(
-        f"""<tr>
-            <td><code>v{e.version}</code></td>
-            <td>{e.created_at}</td>
-            <td><strong>{e.event_type}</strong></td>
-            <td>{e.event_data}</td>
-        </tr>
-        """
-        for e in events_sourced
+    return render_to_string(
+        "partials/both_invoices_side_by_side.html",
+        {
+            "invoice": invoice,
+            "transports": transports,
+            "events": events,
+        },
     )
-    event_html = f"""
-    <div id="event-invoice">
-        <p><strong>Event log:</strong></p>
-        <table>
-        <thead>
-            <tr>
-                <th>Version</th>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Data</th>
-            </tr>
-        </thead>
-        <tbody>
-            {events_html}
-        </tbody>
-        </table>
-    </div>
-    """
-
-    return f"""
-    <div id="columns" class="columns">
-        <div class="column">
-            <h2>State-based <span class="tag">ORM</span></h2>
-            {state_html}
-        </div>
-        <div class="column">
-            <h2>Event-sourced <span class="tag">Events</span></h2>
-            {event_html}
-        </div>
-    </div>
-    """

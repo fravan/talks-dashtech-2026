@@ -1,0 +1,13 @@
+<div>
+  <p><strong>UID:</strong> {{invoice.uid}}</p>
+  <p><strong>Document:</strong> {{invoice.document_number}}</p>
+  <p><strong>Status:</strong> <span class="status status-{{invoice.status}}">{{invoice.status}}</span></p>
+  <p><strong>Transports:</strong></p>
+  <ul>
+    {% for t in transports %}
+    <li>{{ t.transport_uid }}</li>
+    {% empty %}
+    <li><em>No transports yet.</em></li>
+    {% endfor %}
+  </ul>
+</div>

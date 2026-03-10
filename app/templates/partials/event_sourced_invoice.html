@@ -1,0 +1,19 @@
+{% load json_tags %}
+<div>
+  <p><strong>Event log:</strong></p>
+  <div class="event-log-header">
+    <span>Version</span>
+    <span>Date</span>
+    <span>Type</span>
+  </div>
+  {% for e in events %}
+  <details class="event-row" id="event_v{{ e.version }}">
+      <summary>
+        <span><code>v{{ e.version }}</code></span>
+        <span>{{ e.created_at|date:"d/m/y H:i:s" }}</span>
+        <span><strong>{{ e.event_type }}</strong></span>
+      </summary>
+      <pre>{{ e.event_data|json_pretty }}</pre>
+  </details>
+  {% endfor %}
+</div>

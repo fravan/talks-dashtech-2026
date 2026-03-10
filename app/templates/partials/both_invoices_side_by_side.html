@@ -1,0 +1,10 @@
+<div id="columns" class="columns">
+  <div id="state-based-invoice" class="column">
+    <h2>State-based <span class="tag">ORM</span></h2>
+    {% include "partials/state_based_invoice.html" with invoice=invoice transports=transports %}
+  </div>
+  <div id="event-sourced-invoice" class="column">
+    <h2>Event-sourced <span class="tag">Events</span></h2>
+    {% include "partials/event_sourced_invoice.html" with events=events %}
+  </div>
+</div>
