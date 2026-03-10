@@ -9,12 +9,18 @@ from app.domain.usecases.remove_transport_from_invoice import (
     TransportLinkedToFinalizedInvoiceError,
 )
 
+
+class InvoiceFinalizedError:
+    pass
+
+
 AddTransportToInvoiceErrors = (
     InvoiceNotFoundError
     | TransportNotFoundError
     | InvoiceSaveError
     | TransportSaveError
     | TransportLinkedToFinalizedInvoiceError
+    | InvoiceFinalizedError
 )
 
 
@@ -26,41 +32,6 @@ class AddTransportToInvoiceUseCase[T: Invoice]:
     def execute(
         self, invoice_uid: str, transport_uid: str
     ) -> Result[None, AddTransportToInvoiceErrors]:
-        #     if (res := self.invoice_repo.get(invoice_uid)).is_err():
-        #         return res
-        #     invoice: T = res.value
-        #
-        #     if (res := self.transport_repo.get(transport_uid)).is_err():
-        #         return res
-        #     transport: Transport = res.value
-        #
-        #     if (
-        #         transport.invoice_number is not None
-        #         and transport.invoice_number != invoice.get_invoice_number()
-        #     ):
-        #         if (
-        #             res := self._remove_transport_from_previous_invoice(transport_uid, invoice_uid)
-        #         ).is_err():
-        #             return res
-        #
-        #     invoice.add_transport(transport.uid)
-        #     transport.set_invoice_number(invoice.get_invoice_number())
-        #
-        #     if (res := self.invoice_repo.save(invoice)).is_err():
-        #         return res
-        #     if (res := self.transport_repo.save(transport)).is_err():
-        #         return res
-        #
-        #     return Ok(None)
-        #
-        # def _remove_transport_from_previous_invoice(self, transport_uid: str, invoice_uid: str):
-        #     if (res := self.invoice_repo.get_by_transport_uid(transport_uid)).is_err():
-        #         return res
-        #     invoice = res.value
-        #     if not invoice.remove_transport(transport_uid, f"transferred to invoice {invoice_uid}"):
-        #         return Err(TransportLinkedToFinalizedInvoiceError())
-        #     return self.invoice_repo.save(invoice)
-
         invoice_result = self.invoice_repo.get(invoice_uid)
         match invoice_result:
             case Err(InvoiceNotFoundError()):
@@ -79,7 +50,8 @@ class AddTransportToInvoiceUseCase[T: Invoice]:
             case Err(_) as e:
                 return e
 
-        invoice.add_transport(transport.uid)
+        if not invoice.add_transport(transport.uid):
+            return Err(InvoiceFinalizedError())
         transport.set_invoice_number(invoice.get_invoice_number())
 
         match self.invoice_repo.save(invoice):

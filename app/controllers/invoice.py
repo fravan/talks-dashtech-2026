@@ -19,7 +19,10 @@ from app.domain.repositories.django_invoices_repository import (
 )
 from app.domain.repositories.django_transports_repository import DjangoTransportRepository
 from app.domain.repositories.queries import DjangoORMQueries
-from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUseCase
+from app.domain.usecases.add_transport_to_invoice import (
+    AddTransportToInvoiceUseCase,
+    InvoiceFinalizedError,
+)
 from app.domain.usecases.compensate_transport_added import CompensateTransportAddedUseCase
 from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
 from app.domain.usecases.remove_transport_from_invoice import (
@@ -96,6 +99,8 @@ class InvoiceController(ActionView):
                 return err_response(f"Transport {transport_uid} not found")
             case Err(TransportLinkedToFinalizedInvoiceError(invoice_uid=invoice_uid)):
                 return err_response(f"Transport is already linked to invoice {invoice_uid}")
+            case Err(InvoiceFinalizedError()):
+                return err_response("Invoice is finalized and cannot be modified")
             case Err(_):
                 return err_response("Failed to add transport")
 

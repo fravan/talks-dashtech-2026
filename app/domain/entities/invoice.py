@@ -22,7 +22,7 @@ class Invoice:
     def finalize(self) -> None: ...
 
     @abstractmethod
-    def add_transport(self, transport_uid: str) -> None: ...
+    def add_transport(self, transport_uid: str) -> bool: ...
 
     @abstractmethod
     def remove_transport(self, transport_uid: str, reason: str) -> bool: ...
@@ -56,7 +56,13 @@ class InvoiceFinalized(DashdocFrozenBaseModel):
     pass
 
 
-InvoiceEvent = InvoiceCreated | TransportAdded | TransportRemoved | TransportAddedCompensated | InvoiceFinalized
+InvoiceEvent = (
+    InvoiceCreated
+    | TransportAdded
+    | TransportRemoved
+    | TransportAddedCompensated
+    | InvoiceFinalized
+)
 
 
 # ---------------------------------------------------------------------------
@@ -86,8 +92,9 @@ class StateBasedInvoice(DashdocBaseModel, Invoice):
         if self.status == "draft":
             self.status = "finalized"
 
-    def add_transport(self, transport_uid: str) -> None:
+    def add_transport(self, transport_uid: str) -> bool:
         self.transport_uids.add(transport_uid)
+        return True
 
     def remove_transport(self, transport_uid: str, reason: str) -> bool:
         if self.status == "finalized":
@@ -115,9 +122,10 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
 
     # --- commands ---
 
-    def add_transport(self, transport_uid: str) -> None:
+    def add_transport(self, transport_uid: str) -> bool:
         if transport_uid not in self.transport_uids:
             self.record(TransportAdded(transport_uid=transport_uid))
+        return True
 
     def remove_transport(self, transport_uid: str, reason: str) -> bool:
         if self.status == "finalized":
