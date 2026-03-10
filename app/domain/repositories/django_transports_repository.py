@@ -20,11 +20,7 @@ class DjangoTransportRepository(TransportRepository):
         if orm is None:
             return Err(TransportNotFoundError())
 
-        transport = Transport(
-            uid=orm.uid,
-            invoice_number=None,
-        )
-        return Ok(transport)
+        return Ok(self._to_entity(orm))
 
     def save(self, transport: Transport) -> Result[None, SaveError]:
         orm = self._to_orm(transport)

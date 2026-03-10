@@ -6,8 +6,11 @@ from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
 
 from app.controllers.base import ActionView, action
+from app.controllers.share import merge_toast_error, sse_response
 from app.bus import bus
 from app.domain.entities.base import Err
+from app.domain.entities.invoice_repository import InvoiceNotFoundError
+from app.domain.entities.transport_repository import TransportNotFoundError
 from app.domain.repositories.django_invoices_repository import (
     EventSourcedInvoiceRepository,
     StateBasedInvoiceRepository,
@@ -44,19 +47,23 @@ class InvoiceController(ActionView):
         body = json.loads(request.body)
         transport_uid = body.get("transport_uid", "").strip()
         if not transport_uid:
-            return HttpResponse(status=400)
+            return sse_response(merge_toast_error("Transport UID cannot be empty"))
 
         match AddTransportToInvoiceUseCase(
             StateBasedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
+            case Err(InvoiceNotFoundError()):
+                return sse_response(merge_toast_error("Invoice not found"))
+            case Err(TransportNotFoundError()):
+                return sse_response(merge_toast_error(f"Transport {transport_uid} not found"))
             case Err(_):
-                return HttpResponse(status=400)
+                return sse_response(merge_toast_error("Failed to add transport"))
 
         match AddTransportToInvoiceUseCase(
             EventSourcedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
             case Err(_):
-                return HttpResponse(status=400)
+                return sse_response(merge_toast_error("Failed to add transport"))
 
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
@@ -64,12 +71,14 @@ class InvoiceController(ActionView):
     @action(method="post", route="finalize")
     def post_finalize_invoice(self, request, uid: str):
         match FinalizeInvoiceUseCase(StateBasedInvoiceRepository()).execute(uid):
+            case Err(InvoiceNotFoundError()):
+                return sse_response(merge_toast_error("Invoice not found"))
             case Err(_):
-                return HttpResponse(status=400)
+                return sse_response(merge_toast_error("Failed to finalize invoice"))
 
         match FinalizeInvoiceUseCase(EventSourcedInvoiceRepository()).execute(uid):
             case Err(_):
-                return HttpResponse(status=400)
+                return sse_response(merge_toast_error("Failed to finalize invoice"))
 
         bus.publish_invoice(uid)
         return HttpResponse(status=204)
@@ -91,11 +100,6 @@ def _render_both_invoices(uid: str) -> str:
     """
 
     events_sourced = EventSourcedInvoiceRepository().query_db(uid)
-    # events_html = "".join(
-    #     f"<li><code>v{e.version}</code> <strong>{e.event_type}</strong> — {e.event_data}</li>"
-    #     for e in events_sourced
-    # )
-
     events_html = "".join(
         f"""<tr>
             <td><code>v{e.version}</code></td>

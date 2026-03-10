@@ -37,10 +37,12 @@ class AddTransportToInvoiceUseCase[T: Invoice]:
 
         match self.invoice_repo.save(invoice):
             case Err(error):
+                print(error)
                 return Err(error)
 
         match self.transport_repo.save(transport):
             case Err(error):
+                print(error)
                 return Err(error)
 
         return Ok(None)
