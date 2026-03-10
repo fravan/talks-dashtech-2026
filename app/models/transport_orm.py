@@ -9,3 +9,4 @@ class TransportORM(models.Model):
 
     class Meta:
         db_table = "transports"
+        ordering = ["uid"]

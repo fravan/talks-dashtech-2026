@@ -2,13 +2,14 @@ import json
 import queue
 
 from datastar_py import ServerSentEventGenerator as SSE
+from django.db import transaction
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 
 from app.bus import bus
 from app.controllers.base import ActionView, action
-from app.controllers.share import merge_toast_error, sse_response
+from app.controllers.share import err_response, sse_response
 from app.domain.entities.base import Err
 from app.domain.entities.invoice_repository import InvoiceNotFoundError
 from app.domain.entities.transport_repository import TransportNotFoundError
@@ -18,7 +19,10 @@ from app.domain.repositories.django_invoices_repository import (
 )
 from app.domain.repositories.django_transports_repository import DjangoTransportRepository
 from app.domain.repositories.queries import DjangoORMQueries
-from app.domain.usecases.add_transport_to_invoice import AddTransportToInvoiceUseCase
+from app.domain.usecases.add_transport_to_invoice import (
+    AddTransportToInvoiceUseCase,
+    TransportLinkedToFinalizedInvoiceError,
+)
 from app.domain.usecases.finalize_invoice import FinalizeInvoiceUseCase
 from app.domain.usecases.remove_transport_from_invoice import RemoveTransportFromInvoiceUseCase
 
@@ -75,50 +79,54 @@ class InvoiceController(ActionView):
         return StreamingHttpResponse(stream(), content_type="text/event-stream")
 
     @action(method="post", route="add-transport")
+    @transaction.atomic
     def post_add_transport(self, request, uid: str):
         body = json.loads(request.body)
         transport_uid = body.get("transport_uid", "").strip()
         if not transport_uid:
-            return sse_response(merge_toast_error("Transport UID cannot be empty"))
+            return err_response("Transport UID cannot be empty")
 
         match AddTransportToInvoiceUseCase(
             StateBasedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
             case Err(InvoiceNotFoundError()):
-                return sse_response(merge_toast_error("Invoice not found"))
+                return err_response("Invoice not found")
             case Err(TransportNotFoundError()):
-                return sse_response(merge_toast_error(f"Transport {transport_uid} not found"))
+                return err_response(f"Transport {transport_uid} not found")
+            case Err(TransportLinkedToFinalizedInvoiceError()) as e:
+                return err_response(f"Transport is already linked to invoice {e.invoice_uid}")
             case Err(_):
-                return sse_response(merge_toast_error("Failed to add transport"))
+                return err_response("Failed to add transport")
 
         match AddTransportToInvoiceUseCase(
             EventSourcedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
             case Err(_):
-                return sse_response(merge_toast_error("Failed to add transport"))
+                return err_response("Failed to add transport")
 
-        bus.publish_invoice(uid)
+        transaction.on_commit(lambda: bus.publish_invoice(uid))
         return HttpResponse(status=204)
 
     @action(method="delete", route="remove-transport/<str:transport_uid>")
+    @transaction.atomic
     def delete_remove_transport(self, _request, uid: str, transport_uid: str):
         match RemoveTransportFromInvoiceUseCase(
             StateBasedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
             case Err(InvoiceNotFoundError()):
-                return sse_response(merge_toast_error("Invoice not found"))
+                return err_response("Invoice not found")
             case Err(TransportNotFoundError()):
-                return sse_response(merge_toast_error(f"Transport {transport_uid} not found"))
+                return err_response(f"Transport {transport_uid} not found")
             case Err(_):
-                return sse_response(merge_toast_error("Failed to remove transport"))
+                return err_response("Failed to remove transport")
 
         match RemoveTransportFromInvoiceUseCase(
             EventSourcedInvoiceRepository(), DjangoTransportRepository()
         ).execute(uid, transport_uid):
             case Err(_):
-                return sse_response(merge_toast_error("Failed to remove transport"))
+                return err_response("Failed to remove transport")
 
-        bus.publish_invoice(uid)
+        transaction.on_commit(lambda: bus.publish_invoice(uid))
         return HttpResponse(status=204)
 
     @action(method="get", route="replay")
@@ -132,16 +140,17 @@ class InvoiceController(ActionView):
         return sse_response(SSE.patch_elements(html))
 
     @action(method="post", route="finalize")
+    @transaction.atomic
     def post_finalize_invoice(self, _request, uid: str):
         match FinalizeInvoiceUseCase(StateBasedInvoiceRepository()).execute(uid):
             case Err(InvoiceNotFoundError()):
-                return sse_response(merge_toast_error("Invoice not found"))
+                return err_response("Invoice not found")
             case Err(_):
-                return sse_response(merge_toast_error("Failed to finalize invoice"))
+                return err_response("Failed to finalize invoice")
 
         match FinalizeInvoiceUseCase(EventSourcedInvoiceRepository()).execute(uid):
             case Err(_):
-                return sse_response(merge_toast_error("Failed to finalize invoice"))
+                return err_response("Failed to finalize invoice")
 
-        bus.publish_invoice(uid)
+        transaction.on_commit(lambda: bus.publish_invoice(uid))
         return HttpResponse(status=204)
