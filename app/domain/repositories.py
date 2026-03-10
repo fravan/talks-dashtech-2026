@@ -2,7 +2,10 @@
 Repository implementations for both aggregate types.
 """
 
+import uuid
+
 from app.models.invoice_orm import InvoiceEventORM, InvoiceORM, TransportInInvoiceORM
+from app.models.transport_orm import TransportORM
 
 from .invoice import (
     EventSourcedInvoice,
@@ -15,11 +18,29 @@ from .invoice import (
 )
 
 # ---------------------------------------------------------------------------
+# Transport repository
+# ---------------------------------------------------------------------------
+
+
+class TransportRepository:
+    def list_all(self) -> list[str]:
+        return list(TransportORM.objects.values_list("uid", flat=True))
+
+    def create(self) -> str:
+        uid = f"T-{str(uuid.uuid4())[:8].upper()}"
+        TransportORM.objects.create(uid=uid)
+        return uid
+
+
+# ---------------------------------------------------------------------------
 # State-based repository
 # ---------------------------------------------------------------------------
 
 
 class StateBasedInvoiceRepository:
+    def list_all(self) -> list[StateBasedInvoice]:
+        return [self.get(orm.uid) for orm in InvoiceORM.objects.all()]
+
     def get(self, uid: str) -> StateBasedInvoice:
         orm = InvoiceORM.objects.get(uid=uid)
         transport_uids = list(

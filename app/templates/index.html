@@ -4,7 +4,7 @@
     <title>Event Sourcing Demo</title>
     <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@1.0.0-RC.8/bundles/datastar.js"></script>
     <style>
-        body { font-family: monospace; padding: 2rem; max-width: 1200px; margin: 0 auto; }
+        body { font-family: monospace; padding: 2rem; max-width: 800px; margin: 0 auto; }
         h1 { margin-bottom: 0.5rem; }
         .subtitle { color: #666; margin-bottom: 2rem; }
 
@@ -16,29 +16,21 @@
         button.primary { background: #222; color: #fff; border-color: #222; }
         button.primary:hover { background: #444; }
 
-        .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-        .column { border: 1px solid #ddd; border-radius: 6px; padding: 1.5rem; }
-        .column h2 { margin-top: 0; font-size: 1.1rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; }
-        .column h2 .tag { font-size: 0.7rem; background: #222; color: #fff; padding: 0.1rem 0.4rem; border-radius: 3px; vertical-align: middle; margin-left: 0.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; border-bottom: 2px solid #ddd; padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+        td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        a { color: #222; }
 
-        .status { padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.85rem; }
+        .status { padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.8rem; }
         .status-draft { background: #fff3cd; color: #856404; }
         .status-finalized { background: #d1e7dd; color: #0f5132; }
-
-        ul, ol { margin: 0.25rem 0; padding-left: 1.25rem; }
-        li { margin: 0.2rem 0; font-size: 0.9rem; }
-        code { background: #f0f0f0; padding: 0.1rem 0.3rem; border-radius: 3px; font-size: 0.85rem; }
-        hr { border: none; border-top: 1px solid #eee; margin: 1rem 0; }
-        em { color: #999; }
     </style>
 </head>
 <body data-init="@get('/updates')">
     <h1>Event Sourcing Demo</h1>
-    <p class="subtitle">Invoice management — state-based vs event-sourced, side by side.</p>
+    <p class="subtitle">Invoice management — state-based vs event-sourced.</p>
 
-    <div class="actions"
-         data-signals="{ document_number: 'INV-001', transport_uid: 'T-001' }"
-    >
+    <div class="actions" data-signals="{ document_number: 'INV-001' }">
         <div>
             <label>Document number</label>
             <input type="text" data-bind:document_number>
@@ -46,29 +38,42 @@
         <button class="primary" data-on:click="@post('/invoices/create')">
             Create invoice
         </button>
-
-        <div>
-            <label>Transport UID</label>
-            <input type="text" data-bind:transport_uid>
-        </div>
-        <button data-on:click="@post('/invoices/add-transport')">
-            Add transport
-        </button>
-
-        <button data-on:click="@post('/invoices/finalize')">
-            Finalize invoice
-        </button>
     </div>
 
-    <div id="columns" class="columns">
-        <!-- <div class="column"> -->
-        <!--     <h2>State-based <span class="tag">ORM</span></h2> -->
-        <!--     {{ state_invoice_html|safe }} -->
-        <!-- </div> -->
-        <!-- <div class="column"> -->
-        <!--     <h2>Event-sourced <span class="tag">Events</span></h2> -->
-        <!--     {{ event_invoice_html|safe }} -->
-        <!-- </div> -->
+    <h2>Transports</h2>
+    <div style="margin-bottom: 1.5rem;">
+        <ul id="transport-list">
+            {% for uid in transports %}
+            <li>{{ uid }}</li>
+            {% empty %}
+            <li><em>none</em></li>
+            {% endfor %}
+        </ul>
+        <button data-on:click="@post('/transports/create')">Add transport</button>
     </div>
+
+    <h2>Invoices</h2>
+    {% if invoices %}
+    <table>
+        <thead>
+            <tr>
+                <th>Document</th>
+                <th>Status</th>
+                <th>UID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for invoice in invoices %}
+            <tr>
+                <td><a href="/{{ invoice.uid }}">{{ invoice.document_number }}</a></td>
+                <td><span class="status status-{{ invoice.status }}">{{ invoice.status }}</span></td>
+                <td>{{ invoice.uid }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p><em>No invoices yet.</em></p>
+    {% endif %}
 </body>
 </html>
