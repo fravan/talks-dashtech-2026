@@ -37,17 +37,15 @@ class InvoiceCreated(DashdocFrozenBaseModel):
 
 
 class TransportAdded(DashdocFrozenBaseModel):
-    invoice_uid: str
     transport_uid: str
 
 
 class TransportRemoved(DashdocFrozenBaseModel):
-    invoice_uid: str
     transport_uid: str
 
 
 class InvoiceFinalized(DashdocFrozenBaseModel):
-    invoice_uid: str
+    pass
 
 
 InvoiceEvent = InvoiceCreated | TransportAdded | TransportRemoved | InvoiceFinalized
@@ -108,18 +106,18 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
 
     def add_transport(self, transport_uid: str) -> None:
         if transport_uid not in self.transport_uids:
-            self.record(TransportAdded(invoice_uid=self.uid, transport_uid=transport_uid))
+            self.record(TransportAdded(transport_uid=transport_uid))
 
     def remove_transport(self, transport_uid: str) -> None:
         if transport_uid in self.transport_uids:
-            self.record(TransportRemoved(invoice_uid=self.uid, transport_uid=transport_uid))
+            self.record(TransportRemoved(transport_uid=transport_uid))
 
     def get_invoice_number(self) -> str:
         return self.document_number
 
     def finalize(self) -> None:
         if self.status == "draft":
-            self.record(InvoiceFinalized(invoice_uid=self.uid))
+            self.record(InvoiceFinalized())
 
     # --- apply (projection logic) ---
 
