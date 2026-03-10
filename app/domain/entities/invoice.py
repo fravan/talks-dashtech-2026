@@ -14,7 +14,7 @@ InvoiceStatus = Literal["draft", "finalized"]
 
 class Invoice:
     @abstractmethod
-    def get_invoice_number() -> str: ...
+    def get_invoice_number(self) -> str: ...
 
     @abstractmethod
     def finalize(self) -> None: ...
@@ -73,6 +73,9 @@ class StateBasedInvoice(DashdocBaseModel, Invoice):
             transport_uids=set(),
         )
 
+    def get_invoice_number(self) -> str:
+        return self.document_number
+
     def finalize(self) -> None:
         if self.status == "draft":
             self.status = "finalized"
@@ -109,6 +112,9 @@ class EventSourcedInvoice(EventSourcedAggregate, Invoice):
     def remove_transport(self, transport_uid: str) -> None:
         if transport_uid in self.transport_uids:
             self.record(TransportRemoved(invoice_uid=self.uid, transport_uid=transport_uid))
+
+    def get_invoice_number(self) -> str:
+        return self.document_number
 
     def finalize(self) -> None:
         if self.status == "draft":

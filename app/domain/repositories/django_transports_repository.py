@@ -11,6 +11,9 @@ from app.models.transport_orm import TransportORM
 
 
 class DjangoTransportRepository(TransportRepository):
+    def query_all_db(self) -> list[TransportORM]:
+        return TransportORM.objects.all()
+
     def get(self, uid: str) -> Result[Transport, TransportNotFoundError]:
         orm = TransportORM.objects.first(uid=uid)
         if orm is None:
@@ -18,6 +21,7 @@ class DjangoTransportRepository(TransportRepository):
 
         transport = Transport(
             uid=orm.uid,
+            invoice_number=None,
         )
         return Ok(transport)
 

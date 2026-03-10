@@ -27,6 +27,17 @@ from app.models.invoice_orm import InvoiceEventORM, InvoiceORM, TransportInInvoi
 
 
 class StateBasedInvoiceRepository(InvoiceRepository[StateBasedInvoice]):
+    def create(self, uid: str, document_number: str) -> StateBasedInvoice:
+        return StateBasedInvoice.create(uid, document_number)
+
+    def query_db(self, uid: str) -> tuple[InvoiceORM, list[TransportInInvoiceORM]]:
+        invoice = InvoiceORM.objects.get(uid=uid)
+        transports = TransportInInvoiceORM.objects.filter(invoice_uid=uid).all()
+        return (invoice, transports)
+
+    def query_all_db(self) -> list[InvoiceORM]:
+        return InvoiceORM.objects.all()
+
     def get(self, uid: str) -> Result[StateBasedInvoice, InvoiceNotFoundError]:
         orm = InvoiceORM.objects.first(uid=uid)
         if orm is None:
@@ -94,6 +105,12 @@ def _deserialize(event_type: str, event_data: dict) -> InvoiceEvent:
 
 
 class EventSourcedInvoiceRepository(InvoiceRepository[EventSourcedInvoice]):
+    def create(self, uid: str, document_number: str) -> EventSourcedInvoice:
+        return EventSourcedInvoice.create(uid, document_number)
+
+    def query_db(self, uid: str) -> list[InvoiceEventORM]:
+        return InvoiceEventORM.objects.filter(invoice_uid=uid).all()
+
     def get(self, uid: str) -> Result[EventSourcedInvoice, InvoiceNotFoundError]:
         orm_events = InvoiceEventORM.objects.filter(invoice_uid=uid)
         if len(orm_events) == 0:

@@ -1,7 +1,6 @@
-from typing import Generic
-
-from app.domain.entities.base import Err, Ok, Result, is_err
-from app.domain.entities.invoice_repository import InvoiceNotFoundError, InvoiceRepository, T
+from app.domain.entities.base import Err, Ok, Result
+from app.domain.entities.invoice import Invoice
+from app.domain.entities.invoice_repository import InvoiceNotFoundError, InvoiceRepository
 from app.domain.entities.invoice_repository import SaveError as InvoiceSaveError
 from app.domain.entities.transport_repository import SaveError as TransportSaveError
 from app.domain.entities.transport_repository import TransportNotFoundError, TransportRepository
@@ -11,7 +10,7 @@ AddTransportToInvoiceErrors = (
 )
 
 
-class AddTransportToInvoiceUseCase(Generic[T]):
+class AddTransportToInvoiceUseCase[T: Invoice]:
     def __init__(self, invoice_repo: InvoiceRepository[T], transport_repo: TransportRepository):
         self.invoice_repo = invoice_repo
         self.transport_repo = transport_repo
@@ -34,10 +33,14 @@ class AddTransportToInvoiceUseCase(Generic[T]):
                 pass
 
         invoice.add_transport(transport.uid)
-        transport.set_invoice_number(invoice.get_document_number())
+        transport.set_invoice_number(invoice.get_invoice_number())
 
-        save_err = self.invoice_repo.save(invoice)
-        if is_err(save_err):
-            return save_err
+        match self.invoice_repo.save(invoice):
+            case Err(error):
+                return Err(error)
 
-        return self.transport_repo.save(transport)
+        match self.transport_repo.save(transport):
+            case Err(error):
+                return Err(error)
+
+        return Ok(None)

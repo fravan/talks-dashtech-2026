@@ -30,20 +30,20 @@
     <h1>Event Sourcing Demo</h1>
     <p class="subtitle">Invoice management — state-based vs event-sourced.</p>
 
-    <div class="actions" data-signals="{ document_number: 'INV-001', transport_id: 'T-001' }">
+    <div class="actions" data-signals="{ document_number: 'INV-001', transport_uid: 'T-001' }">
         <div>
             <label>Document number</label>
             <input type="text" data-bind:document_number>
         </div>
-        <button class="primary" data-on:click="@post('/invoices/create')">
+        <button class="primary" data-on:click="@post('/invoices')">
             Create invoice
         </button>
 
         <div>
             <label>Transport id</label>
-            <input type="text" data-bind:transport_id>
+            <input type="text" data-bind:transport_uid>
         </div>
-        <button class="primary" data-on:click="@post('/transports/create')">
+        <button class="primary" data-on:click="@post('/transports')">
             Create transport
         </button>
     </div>
@@ -51,8 +51,8 @@
     <h2>Transports</h2>
     <div style="margin-bottom: 1.5rem;">
         <ul id="transport-list">
-            {% for uid in transports %}
-            <li>{{ uid }}</li>
+            {% for t in transports %}
+            <li>{{ t.uid }}</li>
             {% empty %}
             <li><em>no transports yet.</em></li>
             {% endfor %}
@@ -72,7 +72,7 @@
         <tbody>
             {% for invoice in invoices %}
             <tr>
-                <td><a href="/{{ invoice.uid }}">{{ invoice.document_number }}</a></td>
+                <td><a href="/invoices/{{ invoice.uid }}">{{ invoice.document_number }}</a></td>
                 <td><span class="status status-{{ invoice.status }}">{{ invoice.status }}</span></td>
                 <td>{{ invoice.uid }}</td>
             </tr>

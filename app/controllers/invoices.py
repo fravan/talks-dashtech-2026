@@ -1,0 +1,36 @@
+import json
+from uuid import uuid4
+
+from django.http import HttpResponse
+from django.views import View
+
+from app.bus import bus
+from app.domain.entities.base import Err
+from app.domain.repositories.django_invoices_repository import (
+    EventSourcedInvoiceRepository,
+    StateBasedInvoiceRepository,
+)
+from app.domain.usecases.create_invoice import CreateInvoiceUseCase
+
+
+class InvoicesController(View):
+    def post(self, request):
+        payload = json.loads(request.body)
+
+        uid = str(uuid4())
+        document_number = payload.get("document_number", "INV-001")
+
+        match CreateInvoiceUseCase(StateBasedInvoiceRepository()).execute(
+            uid=uid, document_number=document_number
+        ):
+            case Err(_):
+                return HttpResponse(status=500)
+
+        match CreateInvoiceUseCase(EventSourcedInvoiceRepository()).execute(
+            uid=uid, document_number=document_number
+        ):
+            case Err(_):
+                return HttpResponse(status=500)
+
+        bus.publish_global()
+        return HttpResponse(status=204)
