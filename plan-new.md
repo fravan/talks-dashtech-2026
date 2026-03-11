@@ -2,6 +2,13 @@
 
 ---
 
+# Disclaimer
+
+- My own personal take
+- Played with it on personal projects only
+
+---
+
 # What is event sourcing ?
 
 Instead of saving the **current state** of your data, you save the **sequence of events** that led to it.
