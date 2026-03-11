@@ -18,8 +18,8 @@ class DjangoORMQueries:
         transports = TransportInInvoiceORM.objects.filter(invoice_uid=uid).all()
         return (invoice, transports)
 
-    def query_all_invoices(self) -> list[InvoiceORM]:
-        return InvoiceORM.objects.all()
+    def query_all_invoices(self) -> list[ProjectedInvoiceORM]:
+        return ProjectedInvoiceORM.objects.all()
 
     def get_invoice_events(self, uid: str) -> list[InvoiceEventORM]:
         return InvoiceEventORM.objects.filter(invoice_uid=uid).all()

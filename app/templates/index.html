@@ -71,6 +71,7 @@
             <tr>
                 <th>Document</th>
                 <th>Status</th>
+                <th>Transports count</th>
                 <th>UID</th>
             </tr>
         </thead>
@@ -79,6 +80,7 @@
             <tr>
                 <td><a href="/invoices/{{ invoice.uid }}">{{ invoice.document_number }}</a></td>
                 <td><span class="status status-{{ invoice.status }}">{{ invoice.status }}</span></td>
+                <td>{{ invoice.transport_uids | length }}</td>
                 <td>{{ invoice.uid }}</td>
             </tr>
             {% endfor %}

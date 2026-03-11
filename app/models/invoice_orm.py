@@ -64,3 +64,4 @@ class ProjectedInvoiceORM(models.Model):
 
     class Meta:
         db_table = "invoice_projections"
+        ordering = ["document_number"]
